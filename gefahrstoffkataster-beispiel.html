@@ -6,8 +6,8 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Beispiel: Digitales Gefahrstoffkataster | OAK engineering</title>
 <meta name="description" content="Anonymisierter Auszug aus einem digitalen Gefahrstoffkataster im EHS-Cockpit: GHS-Einstufung, Aktualität der Sicherheitsdatenblätter, EMKG-Gefährdungsbeurteilung je Tätigkeit, Handschuhauswahl.">
-<link rel="stylesheet" href="fonts.css?v=202612010941">
-<link rel="stylesheet" href="site.css?v=202612010941">
+<link rel="stylesheet" href="fonts.css?v=202612011035">
+<link rel="stylesheet" href="site.css?v=202612011035">
 <style>
   .gk-intro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 1.6rem}
   .gk-kachel{border:1px solid var(--border);border-radius:10px;background:#fff;padding:12px 14px;height:76px;display:flex;flex-direction:column;justify-content:center}
@@ -132,6 +132,7 @@
 </footer>
 <script src="spiele/qrcode.min.js"></script>
 <script src="portal/spaltenmodell.js?v=2026-11-20b"></script>
+<script src="portal/ghs-etikett.js?v=2026-12-01a"></script>
 <script>
 /* Anonymisierter Auszug (Stand 20.11.2026). Quelle: EHS-Cockpit, Betriebsname, Bereiche und betriebsspezifische Angaben entfernt.
    Stufen EMKG: 1 = Grundmaßnahmen … 4 = Expertenrat; leer = Modul nicht relevant. */
@@ -193,6 +194,7 @@ function detail(g){ const st = sdbStand(g), d = document.getElementById("gkDlg")
       <a class="gk-dok" href="assets/sdb-beispiel-${g.id}.pdf" target="_blank" rel="noopener" title="Sicherheitsdatenblatt (PDF)">SDB</a>
       <a class="gk-dok" href="gefahrstoffkataster-beispiel-gbu.html?s=${g.id}" target="_blank" rel="noopener" title="Gefährdungsbeurteilung nach EMKG">GBU</a>
       <a class="gk-dok" href="gefahrstoffkataster-beispiel-ba.html?s=${g.id}" target="_blank" rel="noopener" title="Betriebsanweisung nach § 14 GefStoffV">BA</a>
+      <button type="button" class="gk-dok" id="gkGhsBtn" title="GHS-Etikett für Arbeitsplatz- und Umfüllgebinde, Größe wählbar">GHS-Etikett</button>
       <button type="button" class="gk-dok" id="gkQrBtn" title="QR-Etikett drucken (101 × 54 mm)">QR-Etikett</button>
       <button type="button" class="gk-dok" id="gkSubBtn" title="Substitutionsprüfung nach TRGS 600">Substitution</button></div>`;
   if(g.hinweis) h += `<p style="margin-top:10px">${esc(g.hinweis)}</p>`;
@@ -202,7 +204,7 @@ function detail(g){ const st = sdbStand(g), d = document.getElementById("gkDlg")
   if(!g.id) h += `<h4>Gefährdungsbeurteilung und Betriebsanweisung</h4><p>Folgen, sobald das Sicherheitsdatenblatt vorliegt.</p>`;
   document.getElementById("gkDInhalt").innerHTML = h; if(!d.open) d.showModal();
   const qb = document.getElementById("gkQrBtn"), sb = document.getElementById("gkSubBtn");
-  if(qb) qb.addEventListener("click", () => qrEtikett(g)); if(sb) sb.addEventListener("click", () => substitution(g));
+  if(qb) qb.addEventListener("click", () => qrEtikett(g)); const gb = document.getElementById("gkGhsBtn"); if(gb) gb.addEventListener("click", () => ghsEtikett(g)); if(sb) sb.addEventListener("click", () => substitution(g));
   if(g.id && location.hash !== "#" + g.id) history.replaceState(null, "", "#" + g.id); }
 /* EMKG-Modul ohne Stufe: Grund statt Strich (Daten wie im Cockpit) */
 const GRUND = { gas: ["entfällt", "Gase sind nicht Gegenstand der EMKG-Module Einatmen, Haut und Augen (EMKG-Leitfaden 2.2, R0.1) – Beurteilung nach TRGS 400 und TRGS 407."],
@@ -232,6 +234,12 @@ h1{font-size:12pt;line-height:1.15;margin:1.5mm 0 1mm}.h{font-size:7pt;color:#55
 <div class="pk">${pk}</div><div class="f">Scannen: SDB · Gefährdungsbeurteilung · Betriebsanweisung</div></div></div>
 <button class="knopf" onclick="print()">Etikett drucken</button></body></html>`);
   w.document.close(); }
+/* GHS-Etikett: gemeinsamer Baustein portal/ghs-etikett.js (wie im Cockpit) */
+function ghsEtikett(g){
+  const basis = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
+  const h = new Set(g.hs), p = Object.keys(GHS).filter(k => GHS[k].some(x => h.has(x)));
+  const r = p.includes("GHS05") ? p.filter(k => k !== "GHS07" || g.hs.some(x => ["H312","H317","H332","H335","H336"].includes(x))) : p;
+  OAK_GHS_ETIKETT({ name: g.n, hersteller: g.h, signalwort: g.s, h: g.hs.map(x => [x, HTXT[x] || ""]), piktos: r.map(k => [basis + "portal/ghs/ghs" + k.slice(3) + ".png", k + " " + GHSN[k]]) }); }
 /* Substitutionsprüfung nach TRGS 600: Spaltenmodell (Gesundheit, Umwelt, Brand/Explosion) – gleiche Zuordnung wie der OAK-Substitutions-Checker */
 const SPN = OAK_SPALTEN.NAMEN, spalten = hs => OAK_SPALTEN.bewerten(hs);
 function substitution(g){
@@ -266,6 +274,6 @@ const start = STOFFE.find(g => g.id && "#" + g.id === location.hash); if(start) 
 document.getElementById("gkDlg").addEventListener("click", e => { if(e.target.id === "gkDlg") e.target.close(); });
 </script>
 <script src="weihnachten.js"></script>
-<script src="site.js?v=202612010941"></script>
+<script src="site.js?v=202612011035"></script>
 </body>
 </html>
