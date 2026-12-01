@@ -388,7 +388,7 @@ function asPmMatrixHtml(){
   const z = c => c === "V" ? `<span class="pv" title="zuständig"></span>` : c === "M" ? `<span class="pm" title="hilft mit"></span>` : "";
   const zeilen = ps.map((p, i) => `<tr><td class="n">${i + 1}</td><td class="a" title="${esc(p.text)}">${esc(asPmKurzText(p))}</td>${fs.map(f => `<td class="k">${z(asPmCode(p, f))}</td>`).join("")}</tr>`).join("");
   const berTxt = ber.length ? ber.map(f => f.name).join(", ").replace(/, ([^,]*)$/, " und $1") + (ber.length > 1 ? " beraten und unterstützen alle." : " berät und unterstützt alle.") : "";
-  const inhalt = `${asPmDruckCss()}<div class="seite">${asPmKopf("Wer macht was im Arbeitsschutz", "Übersicht für alle Führungskräfte. Jede Funktion erhält dazu eine eigene Seite mit ihren Aufgaben." + asPmEntwurfZusatz())}
+  const inhalt = `${asPmDruckCss()}<div class="seite">${asPmKopf("Wer macht was im Arbeitsschutz", "Übersicht für alle Führungskräfte · " + asPmStandText())}
     <table class="mx"><thead><tr><th class="n">Nr.</th><th class="a">Aufgabe</th>${fs.map(f => `<th>${esc(f.name).replace(/(führung|leitung|führer|haltung)$/i, "&shy;$1")}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table>
     <div class="leg"><span><span class="pv"></span> zuständig</span><span><span class="pm"></span> hilft mit</span><span>${esc(berTxt)}</span></div>
     <div class="unterschrift"><div>Ort, Datum · Geschäftsführung${gfN ? " (" + esc(gfN) + ")" : ""}</div><div>Ort, Datum · Kenntnisnahme Arbeitsschutzausschuss</div></div>
@@ -411,7 +411,7 @@ function asPmSchreibenSeite(f){
     ? `Als ${f.name} beraten und unterstützen Sie den Betrieb im Arbeitsschutz. Dafür sind diese Aufgaben festgelegt:`
     : `Als ${f.name} sorgen Sie dafür, dass in Ihrem Bereich sicher gearbeitet wird. Die Geschäftsführung überträgt Ihnen dafür diese Aufgaben:`;
   const quellen = asPmQuellen([beratend ? "§§ 3, 6 ASiG · § 22 SGB VII" : "§ 13 ArbSchG · § 13 DGUV Vorschrift 1 · §§ 3, 6 ASiG"].concat(v.concat(mm).map(p => p.recht)));
-  return `<div class="seite">${asPmKopf("Ihre Aufgaben im Arbeitsschutz: " + f.name, asPmStandText() + asPmEntwurfZusatz())}
+  return `<div class="seite">${asPmKopf("Ihre Aufgaben im Arbeitsschutz: " + f.name, asPmStandText())}
     <table class="felder"><tr><td>Name</td><td>${esc(name)}</td></tr><tr><td>Bereich</td><td>${esc(f.bereich || "")}</td></tr>
       <tr><td>Vertretung</td><td>${esc(f.vertretung || "")}</td></tr><tr><td>gültig ab</td><td></td></tr></table>
     <h2>Ihre Aufgaben</h2><p>${esc(einl)}</p>${v.length ? `<ul>${v.map(p => `<li>${esc(asPmSieText(p))}</li>`).join("")}</ul>` : `<p>Keine eigenen Aufgaben festgelegt.</p>`}
