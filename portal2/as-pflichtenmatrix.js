@@ -64,7 +64,7 @@ function asOrgPflichten(box){
       ${hw.length ? `<button type="button" class="chip c-gelb pm-hwk" id="pmHw" title="Plausibilitätsprüfung anzeigen">${hw.length} Hinweise</button>` : asChip("plausibel", "gruen")}
       <span class="pm-leg">${esc(AS_PM_KURZLEG)}</span><span class="pm-leg pm-leg-k">● zuständig · ○ hilft mit</span></div>
     <div class="pm-wrap"><table class="pm-tab"><thead><tr><th class="pm-p">Aufgabe</th>
-      ${fs.map(f => `<th class="pm-f" data-fn="${esc(f.id)}" title="${esc(asPmText(f) + " – zum Bearbeiten anklicken")}"><b>${esc(f.name)}</b><small>${esc(asPmPerson(f) || "Person offen")}</small></th>`).join("")}</tr></thead>
+      ${fs.map(f => `<th class="pm-f" data-fn="${esc(f.id)}" title="${esc(asPmText(f) + " – zum Bearbeiten anklicken")}"><b>${esc(f.name).replace(/(führung|leitung|führer|haltung|richter)$/i, "&shy;$1")}</b><small>${esc(asPmPerson(f) || "Person offen")}</small></th>`).join("")}</tr></thead>
       <tbody>${gruppen.map(g => `<tr class="pm-g"><td class="pm-p" colspan="${fs.length + 1}"><b>${esc(g)} · ${esc(asPmGruppeTitel(g))}</b></td></tr>`
         + sicht.filter(p => p.gruppe === g).map(p => { const h = asPmHinweise(p);
           return `<tr><td class="pm-p" data-p="${esc(p.id)}" title="${esc(p.text + (p.recht ? " – " + p.recht : "") + (h.length ? "\nHinweis: " + h.join("; ") : ""))}">
