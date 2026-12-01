@@ -64,7 +64,7 @@ function asOrgPflichten(box){
       ${hw.length ? `<button type="button" class="chip c-gelb pm-hwk" id="pmHw" title="Plausibilitätsprüfung anzeigen">${hw.length} Hinweise</button>` : asChip("plausibel", "gruen")}
       <span class="pm-leg">${esc(AS_PM_KURZLEG)}</span><span class="pm-leg pm-leg-k">● zuständig · ○ hilft mit</span></div>
     <div class="pm-wrap"><table class="pm-tab"><thead><tr><th class="pm-p">Aufgabe</th>
-      ${fs.map(f => `<th class="pm-f" data-fn="${esc(f.id)}" title="${esc(asPmText(f) + " – zum Bearbeiten anklicken")}"><b>${esc(f.name).replace(/(führung|leitung|führer|haltung|richter)$/i, "&shy;$1")}</b><small>${esc(asPmPerson(f) || "Person offen")}</small></th>`).join("")}</tr></thead>
+      ${fs.map(f => `<th class="pm-f" data-fn="${esc(f.id)}" title="${esc(asPmText(f) + " – zum Bearbeiten anklicken")}"><b>${esc(f.name).replace(/([a-zäöüß])(führung|leitung|führer|haltung|richter)$/i, "$1&shy;$2")}</b><small>${esc(asPmPerson(f) || "Person offen")}</small></th>`).join("")}</tr></thead>
       <tbody>${gruppen.map(g => `<tr class="pm-g"><td class="pm-p" colspan="${fs.length + 1}"><b>${esc(g)} · ${esc(asPmGruppeTitel(g))}</b></td></tr>`
         + sicht.filter(p => p.gruppe === g).map(p => { const h = asPmHinweise(p);
           return `<tr><td class="pm-p" data-p="${esc(p.id)}" title="${esc(p.text + (p.recht ? " – " + p.recht : "") + (h.length ? "\nHinweis: " + h.join("; ") : ""))}">
@@ -389,7 +389,7 @@ function asPmMatrixHtml(){
   const zeilen = ps.map((p, i) => `<tr><td class="n">${i + 1}</td><td class="a" title="${esc(p.text)}">${esc(asPmKurzText(p))}</td>${fs.map(f => `<td class="k">${z(asPmCode(p, f))}</td>`).join("")}</tr>`).join("");
   const berTxt = ber.length ? ber.map(f => f.name).join(", ").replace(/, ([^,]*)$/, " und $1") + (ber.length > 1 ? " beraten und unterstützen alle." : " berät und unterstützt alle.") : "";
   const inhalt = `${asPmDruckCss()}<div class="seite">${asPmKopf("Wer macht was im Arbeitsschutz", "Übersicht für alle Führungskräfte · " + asPmStandText())}
-    <table class="mx"><thead><tr><th class="n">Nr.</th><th class="a">Aufgabe</th>${fs.map(f => `<th>${esc(f.name).replace(/(führung|leitung|führer|haltung)$/i, "&shy;$1")}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table>
+    <table class="mx"><thead><tr><th class="n">Nr.</th><th class="a">Aufgabe</th>${fs.map(f => `<th>${esc(f.name).replace(/([a-zäöüß])(führung|leitung|führer|haltung|richter)$/i, "$1&shy;$2")}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table>
     <div class="leg"><span><span class="pv"></span> zuständig</span><span><span class="pm"></span> hilft mit</span><span>${esc(berTxt)}</span></div>
     <div class="unterschrift"><div>Ort, Datum · Geschäftsführung${gfN ? " (" + esc(gfN) + ")" : ""}</div><div>Ort, Datum · Kenntnisnahme Arbeitsschutzausschuss</div></div>
     <div class="quellen"><b>Rechtsquellen:</b> ${esc(asPmQuellen(["§§ 3, 13 ArbSchG · § 13 DGUV Vorschrift 1"].concat(ps.map(p => p.recht))))}</div></div>`;
