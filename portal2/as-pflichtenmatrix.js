@@ -8,8 +8,8 @@
 
 const AS_PM = { gruppe: "", ackFrei: false };
 const AS_PM_CODES = ["V", "K", "M", "B", "I"];
-const AS_PM_ZYKLUS = { gf: ["", "V", "K", "M", "I"], linie: ["", "V", "M", "B", "I"], beratend: ["", "B", "M", "I", "V"] };
-const AS_PM_KURZLEG = "V verantwortlich · K Geschäftsführung: Auswahl, Organisation, Aufsicht und Kontrolle · M wirkt mit · B berät · I wird informiert";
+const AS_PM_ZYKLUS = { gf: ["", "V", "M"], linie: ["", "V", "M"], beratend: ["", "V", "M"] };   // einfache Sprache (01.12.2026): nur zuständig / hilft mit
+const AS_PM_KURZLEG = "● zuständig · ○ hilft mit · Fachkraft für Arbeitssicherheit, Betriebsarzt und Sicherheitsbeauftragte beraten alle";
 
 function asPmKat(){ return (typeof AS_KAT !== "undefined" && AS_KAT.pflichtenmatrix) || { funktionen: [], gruppen: [], codes: {}, hinweise: [], befugnisse: [], bezug: {} }; }
 function asPmFunktionen(mitArchiv){ return asT("as_pflicht_funktion").filter(f => mitArchiv || !f.archiviert).sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.name).localeCompare(String(b.name), "de")); }
@@ -42,7 +42,7 @@ function asPmAlleHinweise(){ return asPmPflichten().map(p => ({ p, h: asPmHinwei
 
 /* ---------------- Reiter Organisation › Pflichten ---------------- */
 function asOrgPflichten(box){
-  const m = asPmMatrix(), fs = asPmFunktionen(), ps = asPmPflichten(), darf = asDarf("pflegen");
+  const m = asPmMatrix(), fs = asPmFunktionen().filter(f => f.art !== "beratend"), ps = asPmPflichten(), darf = asDarf("pflegen");
   if(!m && !ps.length){
     box.innerHTML = `<div class="karte"><h2>Pflichtenmatrix</h2>
       <div class="leer">Noch keine Pflichtenmatrix angelegt. Sie legt fest, welche Funktion welche Arbeitsschutzpflicht wahrnimmt (§ 13 ArbSchG) –
@@ -54,21 +54,21 @@ function asOrgPflichten(box){
   const frei = m && m.status === "freigegeben", hw = asPmAlleHinweise();
   const sicht = ps.filter(p => !AS_PM.gruppe || p.gruppe === AS_PM.gruppe);
   const gruppen = [...new Set(sicht.map(p => p.gruppe))];
-  const zelle = (p, f) => { const c = asPmCode(p, f);
-    return `<td class="pm-c"><button type="button" class="pm-code${c ? " pm-" + c : ""}" data-z="${esc(p.id)}|${esc(f.id)}" ${darf ? "" : "disabled"} title="${esc(f.name + ": " + (c ? (asPmKat().codes[c] || c) : "nicht beteiligt"))}">${c || "·"}</button></td>`; };
+  const zelle = (p, f) => { const c0 = asPmCode(p, f), c = ["V", "M"].includes(c0) ? c0 : "";
+    return `<td class="pm-c"><button type="button" class="pm-code${c ? " pm-" + c : ""}" data-z="${esc(p.id)}|${esc(f.id)}" ${darf ? "" : "disabled"} title="${esc(f.name + ": " + (c === "V" ? "zuständig" : c === "M" ? "hilft mit" : "nicht beteiligt") + (darf ? " – antippen zum Ändern" : ""))}"><span class="pm-pt"></span></button></td>`; };
   box.innerHTML = `<div class="karte pm-karte"><h2>Pflichtenmatrix ${frei ? `<span class="chip c-gruen" title="${esc("freigegeben am " + asDat(m.freigegeben_am) + " durch " + (m.freigegeben_von || "–"))}">freigegeben ${asDat(m.freigegeben_am)}</span>` : asChip("Entwurf", "gelb")}
       <span>${!frei && asDarf("freigeben") ? `<button class="btn klein" id="pmFrei">Freigeben</button>` : ""}
         <button class="btn sek klein" id="pmSchreiben"><span class="pm-l">Aufgabenblätter</span><span class="pm-k">Blätter</span></button><button class="btn sek klein" id="pmDruck"><span class="pm-l">Übersicht drucken</span><span class="pm-k">Drucken</span></button>
         ${darf ? `<button class="btn sek klein" id="pmNeuP">+ Pflicht</button><button class="btn sek klein" id="pmNeuF">+ Funktion</button>` : ""}</span></h2>
     <div class="filterleiste">${asFilterWahl('id="pmGruppe"', AS_PM.gruppe, [["", "alle"]].concat(asPmKat().gruppen.map(g => [g.id, g.id + " " + g.titel])), "Gruppe")}
       ${hw.length ? `<button type="button" class="chip c-gelb pm-hwk" id="pmHw" title="Plausibilitätsprüfung anzeigen">${hw.length} Hinweise</button>` : asChip("plausibel", "gruen")}
-      <span class="pm-leg" title="${esc(asPmKat().legende || AS_PM_KURZLEG)}">${esc(AS_PM_KURZLEG)}</span><span class="pm-leg pm-leg-k" title="${esc(asPmKat().legende || AS_PM_KURZLEG)}">V verantw. · K kontrolliert · M wirkt mit · B berät · I info</span></div>
-    <div class="pm-wrap"><table class="pm-tab"><thead><tr><th class="pm-p">Pflicht · Rechtsgrundlage</th>
-      ${fs.map(f => `<th class="pm-f" data-fn="${esc(f.id)}" title="${esc(asPmText(f) + " – zum Bearbeiten anklicken")}"><b>${esc(asPmKurz(f))}</b><small>${esc(asPmPerson(f) || "Person offen")}</small></th>`).join("")}</tr></thead>
+      <span class="pm-leg">${esc(AS_PM_KURZLEG)}</span><span class="pm-leg pm-leg-k">● zuständig · ○ hilft mit</span></div>
+    <div class="pm-wrap"><table class="pm-tab"><thead><tr><th class="pm-p">Aufgabe</th>
+      ${fs.map(f => `<th class="pm-f" data-fn="${esc(f.id)}" title="${esc(asPmText(f) + " – zum Bearbeiten anklicken")}"><b>${esc(f.name)}</b><small>${esc(asPmPerson(f) || "Person offen")}</small></th>`).join("")}</tr></thead>
       <tbody>${gruppen.map(g => `<tr class="pm-g"><td class="pm-p" colspan="${fs.length + 1}"><b>${esc(g)} · ${esc(asPmGruppeTitel(g))}</b></td></tr>`
         + sicht.filter(p => p.gruppe === g).map(p => { const h = asPmHinweise(p);
           return `<tr><td class="pm-p" data-p="${esc(p.id)}" title="${esc(p.text + (p.recht ? " – " + p.recht : "") + (h.length ? "\nHinweis: " + h.join("; ") : ""))}">
-            <span class="pm-t">${h.length ? asPunkt("gelb") : ""}${esc(p.kurz || p.text)}</span><small>${esc(p.recht || "–")}</small></td>${fs.map(f => zelle(p, f)).join("")}</tr>`; }).join("")).join("")
+            <span class="pm-t">${h.length ? asPunkt("gelb") : ""}${esc(p.kurz || p.text)}</span></td>${fs.map(f => zelle(p, f)).join("")}</tr>`; }).join("")).join("")
         || `<tr><td class="pm-p" colspan="${fs.length + 1}"><div class="leer">Keine Pflichten in dieser Gruppe.</div></td></tr>`}</tbody></table></div></div>`;
   const wrap = box.querySelector(".pm-wrap"); wrap.scrollTop = pos[0]; wrap.scrollLeft = pos[1];
   asPmHoeheSpaeter(); if(!AS_PM.resize){ AS_PM.resize = true; window.addEventListener("resize", asPmHoehe); }
@@ -112,7 +112,7 @@ async function asPmZelle(box, pid, fid){
   if(!asDarf("pflegen")) return;
   const p = asNach("as_pflicht", pid), f = asNach("as_pflicht_funktion", fid); if(!p || !f) return;
   if(!await asPmFreigabeHinweis()) return;
-  const z = AS_PM_ZYKLUS[f.art] || AS_PM_ZYKLUS.linie, alt = asPmCode(p, f);
+  const z = AS_PM_ZYKLUS[f.art] || AS_PM_ZYKLUS.linie, alt = ["V", "M"].includes(asPmCode(p, f)) ? asPmCode(p, f) : "";
   const neu = z[(Math.max(0, z.indexOf(alt)) + 1) % z.length];
   const codes = Object.assign({}, p.codes || {}); if(neu) codes[fid] = neu; else delete codes[fid];
   const war = asPmMatrix() && asPmMatrix().status;
@@ -192,7 +192,7 @@ function asPmPflichtDialog(p){
       ${asFeld("Kurztext für die Übersicht (Alltagssprache, eine Zeile)", "kurz", p.kurz, "text", "voll")}
       ${asFeld("Satz für das Aufgabenblatt, folgt auf „Sie …“", "sie", p.sie, "text", "voll")}</div>
     ${neu ? `<p class="hinweis">Die Zuordnung zu den Funktionen erfolgt danach direkt in der Matrix (Feld antippen).</p>`
-      : `<div class="zeilen">${zeile("Verantwortlich", ["V"])}${zeile("Aufsicht und Kontrolle", ["K"])}${zeile("Wirkt mit", ["M"])}${zeile("Berät, wird informiert", ["B", "I"])}</div>
+      : `<div class="zeilen">${zeile("Zuständig", ["V"])}${zeile("Hilft mit", ["M"])}</div>
         ${h.length ? `<p>${h.map(x => asChip(x, "gelb")).join(" ")}</p>` : ""}`}`, knoepfe: kn });
   asPmNurLesen(dl);
 }
