@@ -58,7 +58,7 @@ function asOrgPflichten(box){
     return `<td class="pm-c"><button type="button" class="pm-code${c ? " pm-" + c : ""}" data-z="${esc(p.id)}|${esc(f.id)}" ${darf ? "" : "disabled"} title="${esc(f.name + ": " + (c ? (asPmKat().codes[c] || c) : "nicht beteiligt"))}">${c || "·"}</button></td>`; };
   box.innerHTML = `<div class="karte pm-karte"><h2>Pflichtenmatrix ${frei ? `<span class="chip c-gruen" title="${esc("freigegeben am " + asDat(m.freigegeben_am) + " durch " + (m.freigegeben_von || "–"))}">freigegeben ${asDat(m.freigegeben_am)}</span>` : asChip("Entwurf", "gelb")}
       <span>${!frei && asDarf("freigeben") ? `<button class="btn klein" id="pmFrei">Freigeben</button>` : ""}
-        <button class="btn sek klein" id="pmSchreiben"><span class="pm-l">Übertragungsschreiben</span><span class="pm-k">Schreiben</span></button><button class="btn sek klein" id="pmDruck"><span class="pm-l">Matrix drucken</span><span class="pm-k">Drucken</span></button>
+        <button class="btn sek klein" id="pmSchreiben"><span class="pm-l">Aufgabenblätter</span><span class="pm-k">Blätter</span></button><button class="btn sek klein" id="pmDruck"><span class="pm-l">Übersicht drucken</span><span class="pm-k">Drucken</span></button>
         ${darf ? `<button class="btn sek klein" id="pmNeuP">+ Pflicht</button><button class="btn sek klein" id="pmNeuF">+ Funktion</button>` : ""}</span></h2>
     <div class="filterleiste">${asFilterWahl('id="pmGruppe"', AS_PM.gruppe, [["", "alle"]].concat(asPmKat().gruppen.map(g => [g.id, g.id + " " + g.titel])), "Gruppe")}
       ${hw.length ? `<button type="button" class="chip c-gelb pm-hwk" id="pmHw" title="Plausibilitätsprüfung anzeigen">${hw.length} Hinweise</button>` : asChip("plausibel", "gruen")}
@@ -68,7 +68,7 @@ function asOrgPflichten(box){
       <tbody>${gruppen.map(g => `<tr class="pm-g"><td class="pm-p" colspan="${fs.length + 1}"><b>${esc(g)} · ${esc(asPmGruppeTitel(g))}</b></td></tr>`
         + sicht.filter(p => p.gruppe === g).map(p => { const h = asPmHinweise(p);
           return `<tr><td class="pm-p" data-p="${esc(p.id)}" title="${esc(p.text + (p.recht ? " – " + p.recht : "") + (h.length ? "\nHinweis: " + h.join("; ") : ""))}">
-            <span class="pm-t">${h.length ? asPunkt("gelb") : ""}${esc(p.text)}</span><small>${esc(p.recht || "–")}</small></td>${fs.map(f => zelle(p, f)).join("")}</tr>`; }).join("")).join("")
+            <span class="pm-t">${h.length ? asPunkt("gelb") : ""}${esc(p.kurz || p.text)}</span><small>${esc(p.recht || "–")}</small></td>${fs.map(f => zelle(p, f)).join("")}</tr>`; }).join("")).join("")
         || `<tr><td class="pm-p" colspan="${fs.length + 1}"><div class="leer">Keine Pflichten in dieser Gruppe.</div></td></tr>`}</tbody></table></div></div>`;
   const wrap = box.querySelector(".pm-wrap"); wrap.scrollTop = pos[0]; wrap.scrollLeft = pos[1];
   asPmHoeheSpaeter(); if(!AS_PM.resize){ AS_PM.resize = true; window.addEventListener("resize", asPmHoehe); }
@@ -137,7 +137,7 @@ function asPmFunktionDialog(f){
     await asSpeichern("as_pflicht_funktion", { id: f.id, archiviert: true });
     const m = asPmMatrix(); if(m && m.status === "freigegeben") await asSpeichern("as_pflichtenmatrix", { id: m.id, status: "entwurf" });
     await asPmNachladen(); asZeige(); } });
-  if(!neu && f.art !== "gf") kn.push({ t: "Schreiben drucken", klasse: "sek", fn: () => { asPmDruckSchreiben([f]); return false; } });
+  if(!neu && f.art !== "gf") kn.push({ t: "Aufgabenblatt drucken", klasse: "sek", fn: () => { asPmDruckSchreiben([f]); return false; } });
   if(!neu && darf && f.art !== "gf" && f.schreiben_status !== "unterschrieben") kn.push({ t: "Als unterschrieben vermerken", klasse: "sek", fn: async () => {
     if(!asPmPerson(f)){ asMeldung("Erst eine Person eintragen."); return false; }
     const am = prompt("Unterschrieben am (TT.MM.JJJJ):", asDat(asHeute())); if(am == null) return false;
@@ -165,7 +165,9 @@ function asPmFunktionDialog(f){
       ${asFeld("Vertretung", "vertretung", f.vertretung)}
       ${asFeld("Verantwortungsbereich (Bereich, Schicht)", "bereich", f.bereich)}
       ${asBereichWahl("Einheit der Organisation (optional)", "einheit_id", f.einheit_id || "", "", "– ganzer Betrieb –")}
-      ${asFeld("Budgetgrenze je Einzelfall in €", "budget_eur", f.budget_eur, "number")}</div>
+      ${asFeld("Budgetgrenze je Einzelfall in €", "budget_eur", f.budget_eur, "number")}
+      ${asFeld("Einleitung des Aufgabenblatts (leer = Standardsatz)", "einleitung", f.einleitung, "textarea", "voll")}
+      ${asFeld("Befugnisse, je Zeile ein Satz (leer = Standard)", "befugnisse", f.befugnisse, "textarea", "voll")}</div>
     ${q === "sibe" ? `<p class="hinweis">Sicherheitsbeauftragte werden unter Organisation › Beauftragte gepflegt und hier übernommen.</p>` : q ? `<p class="hinweis">Die Person steht auch in den Grunddaten und wird dort mitgeändert.</p>` : ""}
     ${(f.verlauf || []).length ? `<h3>Beendete Übertragungen</h3><div class="zeilen">${f.verlauf.slice().reverse().map(x => `<div class="z"><div><b>${esc(x.person || "")}</b><small>${x.uebertragen_am ? "unterschrieben " + asDat(x.uebertragen_am) + " · " : ""}beendet ${asDat(x.bis)}</small></div></div>`).join("")}</div>` : ""}`,
     knoepfe: kn });
@@ -186,7 +188,9 @@ function asPmPflichtDialog(p){
   const dl = asDialog({ titel: neu ? "Neue Pflicht" : "Pflicht", breit: true, inhalt: `<div class="form">
       ${asAuswahl("Gruppe", "gruppe", p.gruppe, asPmKat().gruppen.map(g => [g.id, g.id + " · " + g.titel]))}
       ${asFeld("Rechtsgrundlage", "recht", p.recht)}
-      ${asFeld("Pflicht", "text", p.text, "textarea", "voll")}</div>
+      ${asFeld("Pflicht", "text", p.text, "textarea", "voll")}
+      ${asFeld("Kurztext für die Übersicht (Alltagssprache, eine Zeile)", "kurz", p.kurz, "text", "voll")}
+      ${asFeld("Satz für das Aufgabenblatt, folgt auf „Sie …“", "sie", p.sie, "text", "voll")}</div>
     ${neu ? `<p class="hinweis">Die Zuordnung zu den Funktionen erfolgt danach direkt in der Matrix (Feld antippen).</p>`
       : `<div class="zeilen">${zeile("Verantwortlich", ["V"])}${zeile("Aufsicht und Kontrolle", ["K"])}${zeile("Wirkt mit", ["M"])}${zeile("Berät, wird informiert", ["B", "I"])}</div>
         ${h.length ? `<p>${h.map(x => asChip(x, "gelb")).join(" ")}</p>` : ""}`}`, knoepfe: kn });
@@ -336,61 +340,92 @@ function asPmOeffnen(html){
 function asPmStandText(){ const m = asPmMatrix();
   return m && m.status === "freigegeben" ? "freigegeben am " + asDat(m.freigegeben_am) + (m.freigegeben_von ? " durch " + m.freigegeben_von : "") : "Entwurf, Stand " + asDat(asHeute()); }
 function asPmEntwurfZusatz(){ const m = asPmMatrix(); return m && m.status === "freigegeben" ? "" : " · ENTWURF zur Freigabe"; }
+/* Druck in einfacher Sprache (01.12.2026, Anlass WIBO): eine Seite Übersicht, je Funktion eine Seite Aufgabenblatt.
+   Nur „zuständig“ (V) und „hilft mit“ (M); K/B/I bleiben in der Matrix, erscheinen im Druck nicht. Rechtsquellen einmal je Seite, ohne Doppelungen. */
+const AS_PM_GESETZE = ["ArbSchG", "ASiG", "SGB VII", "DGUV Vorschrift 1", "DGUV Vorschrift 2", "DGUV Vorschrift 3", "DGUV V1", "DGUV V2", "DGUV V3", "BetrSichV", "GefStoffV", "ArbMedVV", "AÜG", "JArbSchG", "MuSchG", "ArbStättV"];
+function asPmQuellen(texte){
+  const par = {}, sonst = [], asr = [], norm = g => g.replace(/^DGUV V(\d)$/, "DGUV Vorschrift $1");
+  const re = new RegExp("^§§?\\s+(.+?)\\s+(" + AS_PM_GESETZE.map(g => g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")$");
+  texte.filter(Boolean).forEach(t => String(t).split(/\s*[·;]\s*|,\s+(?=§)/).forEach(tok => {
+    tok = tok.trim(); if(!tok) return;
+    const m = tok.match(re);
+    if(m){ const g = norm(m[2]); par[g] = par[g] || []; m[1].split(/,\s*|\s+und\s+/).forEach(x => { x = x.trim(); if(x && !par[g].includes(x)) par[g].push(x); }); return; }
+    if(/^ASR\s/.test(tok)){ tok.slice(4).split(/,\s*/).forEach(x => { if(!asr.includes(x)) asr.push(x); }); return; }
+    if(!sonst.includes(tok)) sonst.push(tok);
+  }));
+  const nr = x => parseInt(x, 10) || 0;
+  const aus = [...new Set(AS_PM_GESETZE.map(norm))].filter(g => par[g]).map(g => {
+    let ps = par[g];
+    ps = ps.filter(x => { const n = nr(x); if(/^\d+[–-]\d+$/.test(x)) return true;
+      return !ps.some(y => (y === String(n) && x !== y) || (/^\d+[–-]\d+$/.test(y) && n >= nr(y) && n <= nr(y.split(/[–-]/)[1]) && x !== y)); });
+    ps.sort((x, y) => nr(x) - nr(y));
+    return (ps.length > 1 || /[–-]/.test(ps[0]) ? "§§ " : "§ ") + ps.join(", ") + " " + g;
+  });
+  if(asr.length) aus.push("ASR " + asr.sort().join(", "));
+  return aus.concat(sonst).join(" · ");
+}
+function asPmKurzText(p){ return p.kurz || p.text || ""; }
+function asPmSieText(p){ if(p.sie) return "Sie " + String(p.sie).replace(/\.\s*$/, "") + "."; return asPmKurzText(p); }
+function asPmDruckCss(){ const mk = asPmMarke();
+  return `<style>
+.seite{display:flex;flex-direction:column;min-height:262mm}
+.kopf img{max-height:16mm;max-width:62mm}
+table.mx{font-size:9.3pt;table-layout:fixed}table.mx th{background:none;color:${mk.farbe};border-bottom:1.5px solid ${mk.farbe};font-size:8.2pt;text-align:center;vertical-align:bottom;width:16mm;padding:3px 2px}
+table.mx th.a{text-align:left;width:auto}table.mx th.n{text-align:left;width:7mm}
+table.mx td{height:7.4mm;vertical-align:middle;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.mx td.a{white-space:nowrap}table.mx td.n{width:7mm}table.mx td.k{text-align:center}
+.pv,.pm{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid ${mk.farbe};vertical-align:middle}.pv{background:${mk.farbe}}
+.leg{font-size:8.3pt;color:#5B6675;display:flex;gap:14px;align-items:center;margin-top:4px}
+table.felder td{border:1px solid #D5DEEA;height:7mm;padding:2px 6px}table.felder td:first-child{background:#F4F6F8;color:#5B6675;width:42mm}
+ul.mit{columns:2;column-gap:8mm}
+.hinweisbox{background:#F4F6F8;border-left:3px solid ${mk.farbe};padding:6px 9px;margin-top:8px;break-inside:avoid}
+.quellen{margin-top:auto;padding-top:7px;border-top:1px solid #D5DEEA;font-size:7.6pt;color:#5B6675;line-height:1.35}
+.quellen b{color:#1E2A3A}
+</style>`; }
 function asPmMatrixHtml(){
-  const fs = asPmFunktionen(), ps = asPmPflichten(), kat = asPmKat(), mk = asPmMarke(), gfF = fs.find(x => x.art === "gf"), gfN = gfF ? asPmPerson(gfF) : "";
-  let nr = 0;
-  const tabellen = [...new Set(ps.map(p => p.gruppe))].map(g => `<table><thead><tr><th class="n">Nr.</th><th>${esc(g)} · ${esc(asPmGruppeTitel(g))}</th><th>Rechtsgrundlage</th>${fs.map(f => `<th class="c">${esc(asPmKurz(f))}</th>`).join("")}</tr></thead><tbody>
-    ${ps.filter(p => p.gruppe === g).map(p => { nr++; return `<tr><td class="n">${nr}</td><td>${esc(p.text)}</td><td class="rq">${esc(p.recht || "")}</td>${fs.map(f => { const c = asPmCode(p, f); return `<td class="c${c === "V" ? " cV" : ""}">${c}</td>`; }).join("")}</tr>`; }).join("")}</tbody></table>`).join("");
-  const inhalt = `<div class="seite">${asPmKopf("Pflichtenmatrix Arbeitsschutz", "Zuordnung der Unternehmerpflichten zu den Funktionen · Grundlage der schriftlichen Pflichtenübertragungen" + asPmEntwurfZusatz())}
-    <table class="meta"><tr><td>Unternehmen</td><td>${esc(mk.firma)}</td></tr><tr><td>Stand</td><td>${esc(asPmStandText())}</td></tr>
-      <tr><td>Funktionen</td><td>${fs.map(f => esc(asPmKurz(f) + " = " + asPmText(f))).join(" · ")}</td></tr></table>
-    <h2>1. Matrix</h2><p class="unter">${esc(kat.legende || AS_PM_KURZLEG)}</p>${tabellen}
-    <div class="block"><h2>2. Hinweise</h2><ul>${(kat.hinweise || []).map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
-    <div class="block"><h2>3. Freigabe</h2><p>Die Matrix wurde mit den genannten Funktionen abgestimmt und wird hiermit freigegeben.</p>
-      <div class="unterschrift"><div>Ort, Datum · Geschäftsführung${gfN ? " (" + esc(gfN) + ")" : ""}</div><div>Ort, Datum · Kenntnisnahme Arbeitsschutzausschuss</div></div></div></div>`;
-  return asPmDokument("Pflichtenmatrix Arbeitsschutz", inhalt, true, mk.firma + " · Pflichtenmatrix Arbeitsschutz · " + asPmStandText());
+  const alle = asPmFunktionen(), fs = alle.filter(f => f.art !== "beratend"), ber = alle.filter(f => f.art === "beratend");
+  const ps = asPmPflichten(), mk = asPmMarke(), gfF = alle.find(x => x.art === "gf"), gfN = gfF ? asPmPerson(gfF) : "";
+  const z = c => c === "V" ? `<span class="pv" title="zuständig"></span>` : c === "M" ? `<span class="pm" title="hilft mit"></span>` : "";
+  const zeilen = ps.map((p, i) => `<tr><td class="n">${i + 1}</td><td class="a" title="${esc(p.text)}">${esc(asPmKurzText(p))}</td>${fs.map(f => `<td class="k">${z(asPmCode(p, f))}</td>`).join("")}</tr>`).join("");
+  const berTxt = ber.length ? ber.map(f => f.name).join(", ").replace(/, ([^,]*)$/, " und $1") + (ber.length > 1 ? " beraten und unterstützen alle." : " berät und unterstützt alle.") : "";
+  const inhalt = `${asPmDruckCss()}<div class="seite">${asPmKopf("Wer macht was im Arbeitsschutz", "Übersicht für alle Führungskräfte. Jede Funktion erhält dazu eine eigene Seite mit ihren Aufgaben." + asPmEntwurfZusatz())}
+    <table class="mx"><thead><tr><th class="n">Nr.</th><th class="a">Aufgabe</th>${fs.map(f => `<th>${esc(f.name).replace(/(führung|leitung|führer|haltung)$/i, "&shy;$1")}</th>`).join("")}</tr></thead><tbody>${zeilen}</tbody></table>
+    <div class="leg"><span><span class="pv"></span> zuständig</span><span><span class="pm"></span> hilft mit</span><span>${esc(berTxt)}</span></div>
+    <div class="unterschrift"><div>Ort, Datum · Geschäftsführung${gfN ? " (" + esc(gfN) + ")" : ""}</div><div>Ort, Datum · Kenntnisnahme Arbeitsschutzausschuss</div></div>
+    <div class="quellen"><b>Rechtsquellen:</b> ${esc(asPmQuellen(["§§ 3, 13 ArbSchG · § 13 DGUV Vorschrift 1"].concat(ps.map(p => p.recht))))}</div></div>`;
+  return asPmDokument("Wer macht was im Arbeitsschutz", inhalt, false, mk.firma + " · Wer macht was im Arbeitsschutz · " + asPmStandText());
 }
 function asPmDruckMatrix(){ asPmOeffnen(asPmMatrixHtml()); }
+function asPmBefugnisse(f){
+  if(f.befugnisse && String(f.befugnisse).trim()) return String(f.befugnisse).split(/\n+/).map(x => x.trim()).filter(Boolean);
+  if(f.art === "beratend") return [];
+  const l = ["Sie dürfen den Beschäftigten in Ihrem Bereich Anweisungen zum Arbeitsschutz geben.", "Sie dürfen Arbeiten und Maschinen sofort stoppen, wenn Gefahr besteht."];
+  if(f.budget_eur != null && f.budget_eur !== "") l.push("Sie dürfen Arbeitsschutzmaßnahmen bis " + Number(f.budget_eur).toLocaleString("de-DE") + " € (netto) je Fall selbst beauftragen, bei Gefahr sofort.");
+  return l;
+}
 function asPmSchreibenSeite(f){
-  const ps = asPmPflichten(), d = asOrgDaten(), mk = asPmMarke(), kat = asPmKat();
+  const ps = asPmPflichten(), gf = asPmFunktionen().find(x => x.art === "gf"), gfName = gf ? asPmPerson(gf) : "";
   const v = ps.filter(p => asPmCode(p, f) === "V"), mm = ps.filter(p => asPmCode(p, f) === "M");
-  const name = asPmPerson(f), gf = (asPmFunktionen().find(x => x.art === "gf") || null);
-  const gfName = gf ? asPmPerson(gf) : "";
-  const budget = f.budget_eur != null && f.budget_eur !== "" ? Number(f.budget_eur).toLocaleString("de-DE") + " € (netto) je Einzelfall" : "nach Absprache mit der Geschäftsführung";
-  const liste = (l, leer) => l.length ? `<table><thead><tr><th class="n">Nr.</th><th>Pflicht</th><th>Rechtsgrundlage</th></tr></thead><tbody>${l.map((p, i) => `<tr><td class="n">${i + 1}</td><td>${esc(p.text)}</td><td class="rq">${esc(p.recht || "")}</td></tr>`).join("")}</tbody></table>` : `<p>${leer}</p>`;
-  const beratend = f.art === "beratend";
-  const bef = beratend ? [] : (kat.befugnisse || []).map(b => !/Budgetgrenze/.test(b) ? b : f.budget_eur != null && f.budget_eur !== ""
-    ? b.replace("bis zur genannten Budgetgrenze", "bis " + budget.replace(" je Einzelfall", ""))
-    : "Befugnis, Aufträge für Arbeitsschutzmaßnahmen nach Absprache mit der Geschäftsführung zu erteilen; bei Gefahr im Verzug sind die nötigen Sofortmaßnahmen zu veranlassen");
-  return `<div class="seite">${asPmKopf(beratend ? "Festlegung von Aufgaben im Arbeitsschutz" : "Übertragung von Unternehmerpflichten im Arbeitsschutz",
-      (beratend ? "auf Grundlage der Pflichtenmatrix Arbeitsschutz" : "nach § 13 Abs. 2 ArbSchG und § 13 DGUV Vorschrift 1") + asPmEntwurfZusatz())}
-    <table class="meta"><tr><td>Unternehmen</td><td>${esc(mk.firma)}</td></tr>
-      <tr><td>Funktion</td><td>${esc(f.name)}</td></tr><tr><td>Name</td><td>${esc(name || "____________________________")}</td></tr>
-      <tr><td>Verantwortungsbereich</td><td>${esc(f.bereich || (f.einheit_id ? asEinheitName(f.einheit_id) : "gesamter Betrieb"))}</td></tr>
-      <tr><td>Vertretung</td><td>${esc(f.vertretung || "____________________________")}</td></tr>
-      ${beratend ? "" : `<tr><td>Budgetgrenze</td><td>${esc(budget)}</td></tr>`}
-      <tr><td>Grundlage</td><td>Pflichtenmatrix Arbeitsschutz, ${esc(asPmStandText())}</td></tr></table>
-    <div class="block"><h2>1. ${beratend ? "Festlegung" : "Übertragung"}</h2>
-      <p>${beratend
-        ? `Die Geschäftsführung der ${esc(mk.firma)} legt für die Funktion „${esc(f.name)}“ die nachstehenden Aufgaben im Arbeitsschutz fest. Die Funktion berät und unterstützt; Unternehmerpflichten werden nicht übertragen (§§ 3, 6 ASiG, § 22 SGB VII).`
-        : `Die Geschäftsführung der ${esc(mk.firma)} überträgt ${name ? esc(name) : "der/dem Beauftragten"} in der Funktion „${esc(f.name)}“ für den genannten Verantwortungsbereich die nachstehenden Pflichten des Arbeitgebers im Arbeitsschutz zur Wahrnehmung in eigener Verantwortung (§ 13 Abs. 2 ArbSchG, § 13 DGUV Vorschrift 1). Die Geschäftsführung hat sich vergewissert, dass die beauftragte Person für diese Aufgaben zuverlässig und fachkundig ist.`}</p></div>
-    <div class="block"><h2>2. ${beratend ? "Verantwortlich wahrzunehmende Aufgaben" : "Übertragene Pflichten"}</h2>${liste(v, "Keine Pflichten zur eigenverantwortlichen Wahrnehmung.")}</div>
-    <div class="block"><h2>3. Mitwirkung</h2>${liste(mm, "Keine Mitwirkungsaufgaben festgelegt.")}</div>
-    ${bef.length ? `<div class="block"><h2>4. Befugnisse</h2><ul>${bef.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>` : ""}
-    ${!beratend && kat.fortbildung ? `<div class="block"><h2>${bef.length ? 5 : 4}. Fortbildung</h2><p>${esc(kat.fortbildung)}</p></div>` : ""}
-    <div class="block"><h2>${(bef.length ? 5 : 4) + (!beratend && kat.fortbildung ? 1 : 0)}. Hinweise</h2><ul>
-      ${beratend ? `<li>Die Verantwortung für den Arbeitsschutz verbleibt bei der Geschäftsführung (§ 3 ArbSchG).</li>`
-        : `<li>Im festgelegten Umfang ist die beauftragte Person selbst für die Durchführung der erforderlichen Arbeitsschutzmaßnahmen verantwortlich. Die Geschäftsführung bleibt für Auswahl, Organisation, Aufsicht und Kontrolle verantwortlich (§ 3 ArbSchG, DGUV Regel 100-001 Nr. 2.12).</li>
-      <li>Die Abgrenzung zu benachbarten Verantwortungsbereichen und die Zusammenarbeit ergeben sich aus der Pflichtenmatrix. Die Übertragung ergänzt den Arbeitsvertrag; geht sie über dessen Rahmen hinaus, ist eine Vertragsänderung erforderlich.</li>`}
-      <li>Die Fachkraft für Arbeitssicherheit und der Betriebsarzt stehen beratend zur Verfügung (§§ 3, 6 ASiG).</li>
-      <li>Die Übertragung gilt bis auf Widerruf oder bis zum Wechsel der Funktion. Änderungen der Pflichtenmatrix werden schriftlich nachgetragen.</li>
-      <li>Die Wahrnehmung der übertragenen Pflichten wird regelmäßig, mindestens jährlich im Arbeitsschutzausschuss, überprüft.</li>
-      ${beratend ? "" : `<li>Eine Ausfertigung dieser Übertragung wird der beauftragten Person ausgehändigt (§ 13 DGUV Vorschrift 1).</li>`}</ul>
-    <div class="unterschrift"><div>Ort, Datum · Geschäftsführung${gfName ? " (" + esc(gfName) + ")" : ""}</div><div>Ort, Datum · ${esc(name || "Beauftragte(r)")} – Kenntnisnahme und Übernahme</div></div></div></div>`;
+  const name = asPmPerson(f), beratend = f.art === "beratend", bef = asPmBefugnisse(f);
+  const einl = f.einleitung && String(f.einleitung).trim() ? String(f.einleitung).trim() : beratend
+    ? `Als ${f.name} beraten und unterstützen Sie den Betrieb im Arbeitsschutz. Dafür sind diese Aufgaben festgelegt:`
+    : `Als ${f.name} sorgen Sie dafür, dass in Ihrem Bereich sicher gearbeitet wird. Die Geschäftsführung überträgt Ihnen dafür diese Aufgaben:`;
+  const quellen = asPmQuellen([beratend ? "§§ 3, 6 ASiG · § 22 SGB VII" : "§ 13 ArbSchG · § 13 DGUV Vorschrift 1 · §§ 3, 6 ASiG"].concat(v.concat(mm).map(p => p.recht)));
+  return `<div class="seite">${asPmKopf("Ihre Aufgaben im Arbeitsschutz: " + f.name, asPmStandText() + asPmEntwurfZusatz())}
+    <table class="felder"><tr><td>Name</td><td>${esc(name)}</td></tr><tr><td>Bereich</td><td>${esc(f.bereich || "")}</td></tr>
+      <tr><td>Vertretung</td><td>${esc(f.vertretung || "")}</td></tr><tr><td>gültig ab</td><td></td></tr></table>
+    <h2>Ihre Aufgaben</h2><p>${esc(einl)}</p>${v.length ? `<ul>${v.map(p => `<li>${esc(asPmSieText(p))}</li>`).join("")}</ul>` : `<p>Keine eigenen Aufgaben festgelegt.</p>`}
+    ${mm.length ? `<h2>Hier helfen Sie mit</h2><ul class="mit">${mm.map(p => `<li>${esc(asPmKurzText(p))}</li>`).join("")}</ul>` : ""}
+    ${bef.length ? `<h2>Das dürfen Sie</h2><ul>${bef.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
+    <div class="hinweisbox">${beratend
+      ? "Sie beraten und unterstützen. Die Verantwortung für den Arbeitsschutz bleibt bei der Geschäftsführung und den Führungskräften."
+      : "Sie stehen damit nicht allein. Die Geschäftsführung bleibt für Organisation und Kontrolle verantwortlich. Die Fachkraft für Arbeitssicherheit und der Betriebsarzt beraten Sie jederzeit, nötige Schulungen ermöglicht das Unternehmen. Was Sie nicht selbst lösen können, melden Sie Ihrer Führungskraft."}</div>
+    <div class="unterschrift"><div>Ort, Datum · Geschäftsführung${gfName ? " (" + esc(gfName) + ")" : ""}</div><div>Ort, Datum · Unterschrift ${esc(name || f.name)}</div></div>
+    <div class="quellen"><b>Rechtsquellen:</b> ${esc(quellen)}</div></div>`;
 }
 function asPmSchreibenHtml(fs){
   const mk = asPmMarke();
-  return asPmDokument(fs.length === 1 ? "Übertragungsschreiben " + fs[0].name : "Übertragungsschreiben", fs.map(asPmSchreibenSeite).join(""), false,
-    mk.firma + " · Pflichtenübertragung Arbeitsschutz · " + asPmStandText());
+  return asPmDokument(fs.length === 1 ? "Aufgaben im Arbeitsschutz – " + fs[0].name : "Aufgaben im Arbeitsschutz", asPmDruckCss() + fs.map(asPmSchreibenSeite).join(""), false,
+    mk.firma + " · Aufgaben im Arbeitsschutz · " + asPmStandText());
 }
 function asPmDruckSchreiben(fs){ if(!fs.length){ asMeldung("Keine Funktion mit übertragenen Pflichten."); return; } asPmOeffnen(asPmSchreibenHtml(fs)); }

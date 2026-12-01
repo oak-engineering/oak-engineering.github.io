@@ -10,14 +10,14 @@
   "tag": 2,
   "kurz": "Fluchtwege",
   "titel": "Fluchtwege: frei, breit genug, gut erkennbar",
-  "teaser": "Kartons, Deko und Getränkekisten stehen im Dezember gern im Flur. Hier stehen die Mindestbreiten und was sonst für Fluchtwege gilt.",
+  "teaser": "Kartons, Deko und Getränkekisten stehen im Dezember gern im Flur. Die Checkliste enthält die Mindestbreiten und was sonst für Fluchtwege gilt.",
   "pdf": "advent/fluchtwege.pdf"
  },
  {
   "tag": 3,
   "kurz": "Verbandkasten",
   "titel": "Verbandkasten-Check",
-  "teaser": "Wie viele Verbandkästen braucht Ihr Betrieb und wie weit darf der nächste entfernt sein? Die Tabelle zeigt es auf einen Blick.",
+  "teaser": "Wie viele Verbandkästen braucht Ihr Betrieb und wie weit darf der nächste entfernt sein? Die Checkliste zeigt es auf einen Blick.",
   "pdf": "advent/verbandkasten.pdf"
  },
  {
@@ -31,7 +31,7 @@
   "tag": 5,
   "kurz": "Feuerlöscher",
   "titel": "Feuerlöscher: wie viele, wo, wie oft",
-  "teaser": "Die Grundausstattung richtet sich nach der Fläche und wird in Löschmitteleinheiten gerechnet. Hier stehen Tabelle, Abstände und Wartung.",
+  "teaser": "Die Grundausstattung richtet sich nach der Fläche und wird in Löschmitteleinheiten gerechnet. Die Checkliste enthält Werte, Abstände und Wartung.",
   "pdf": "advent/feuerloescher.pdf"
  },
  {
@@ -45,28 +45,28 @@
   "tag": 7,
   "kurz": "Beleuchtung",
   "titel": "Wie hell muss es sein?",
-  "teaser": "Im Winter beginnt und endet die Schicht im Dunkeln. Die Tabelle zeigt die Mindestwerte der Beleuchtung innen und außen.",
+  "teaser": "Im Winter beginnt und endet die Schicht im Dunkeln. Die Checkliste enthält die Mindestwerte der Beleuchtung innen und außen.",
   "pdf": "advent/beleuchtung.pdf"
  },
  {
   "tag": 8,
   "kurz": "Elektrogeräte",
   "titel": "Elektrogeräte prüfen: wer, wann, wie oft",
-  "teaser": "Wasserkocher, Heizlüfter, Verlängerungskabel: Ortsveränderliche Geräte brauchen eine festgelegte Prüffrist. Hier stehen die Richtwerte.",
+  "teaser": "Wasserkocher, Heizlüfter, Verlängerungskabel: Ortsveränderliche Geräte brauchen eine festgelegte Prüffrist. Die Checkliste enthält die Richtwerte.",
   "pdf": "advent/pruefung-elektrogeraete.pdf"
  },
  {
   "tag": 9,
   "kurz": "Temperatur",
   "titel": "Wie warm muss es am Arbeitsplatz sein?",
-  "teaser": "Im Büro sind es mindestens 20 °C, bei schwerer Arbeit im Stehen darf es kühler sein. Die Tabelle zeigt alle Mindestwerte.",
+  "teaser": "Im Büro sind es mindestens 20 °C, bei schwerer Arbeit im Stehen darf es kühler sein. Die Checkliste enthält alle Mindestwerte.",
   "pdf": "advent/raumtemperatur.pdf"
  },
  {
   "tag": 10,
   "kurz": "Lüften",
   "titel": "Richtig lüften im Winter",
-  "teaser": "Stoßlüften statt Dauerkipp: kurz und kräftig spart Heizenergie und hält die Luft gut. Hier stehen die Werte der ASR.",
+  "teaser": "Stoßlüften statt Dauerkipp: kurz und kräftig spart Heizenergie und hält die Luft gut. Die Checkliste enthält die Werte der ASR.",
   "pdf": "advent/richtig-lueften.pdf"
  },
  {
@@ -79,15 +79,15 @@
  {
   "tag": 12,
   "kurz": "Wegeunfall",
-  "titel": "Wegeunfall: was versichert ist, was zu tun ist",
-  "teaser": "Ein Sturz auf dem Weg zur Arbeit ist ein Arbeitsunfall. Das Merkblatt zeigt, welche Wege versichert sind und welche Fristen gelten.",
+  "titel": "Wegeunfall: was zu tun ist",
+  "teaser": "Ein Sturz auf dem Weg zur Arbeit ist ein Arbeitsunfall. Die Checkliste zeigt, was der Betrieb danach erledigen muss.",
   "pdf": "advent/wegeunfall.pdf"
  },
  {
   "tag": 13,
   "kurz": "Ersthelfer",
   "titel": "Wie viele Ersthelfer braucht Ihr Betrieb?",
-  "teaser": "Über die Feiertage fehlen oft genau die Ausgebildeten. Hier steht, wie viele Ersthelfer Sie brauchen und wann sie zur Fortbildung müssen.",
+  "teaser": "Über die Feiertage fehlen oft genau die Ausgebildeten. Die Checkliste zeigt, wie viele Ersthelfer Sie brauchen und wann sie zur Fortbildung müssen.",
   "pdf": "advent/ersthelfer.pdf"
  },
  {
@@ -108,28 +108,28 @@
   "tag": 16,
   "kurz": "Kälte",
   "titel": "Arbeiten im Freien bei Kälte",
-  "teaser": "Wer draußen arbeitet, braucht Schutz vor Witterung und einen Ort zum Aufwärmen. Hier steht, was dazu wirklich geregelt ist.",
+  "teaser": "Wer draußen arbeitet, braucht Schutz vor Witterung und einen Ort zum Aufwärmen. Die Checkliste zeigt, was dazu wirklich geregelt ist.",
   "pdf": "advent/arbeiten-bei-kaelte.pdf"
  },
  {
   "tag": 17,
   "kurz": "Weihnachtsfeier",
   "titel": "Betriebsfeier: wann sind Sie unfallversichert?",
-  "teaser": "Die Weihnachtsfeier kann gesetzlich unfallversichert sein. Das Merkblatt zeigt die Bedingungen aus der Rechtsprechung des Bundessozialgerichts.",
+  "teaser": "Die Weihnachtsfeier kann gesetzlich unfallversichert sein. Die Checkliste zeigt die Bedingungen aus der Rechtsprechung des Bundessozialgerichts.",
   "pdf": "advent/weihnachtsfeier.pdf"
  },
  {
   "tag": 18,
   "kurz": "Alkohol",
   "titel": "Alkohol im Betrieb: was gilt?",
-  "teaser": "Ein Glas Sekt zur Weihnachtsfeier ist kein Verbrechen, aber Arbeit unter Alkohol kann gefährlich werden. Hier steht, was die Vorschriften sagen.",
+  "teaser": "Ein Glas Sekt zur Weihnachtsfeier ist kein Verbrechen, aber Arbeit unter Alkohol kann gefährlich werden. Die Checkliste zeigt, was die Vorschriften verlangen.",
   "pdf": "advent/alkohol-im-betrieb.pdf"
  },
  {
   "tag": 19,
   "kurz": "Abfall",
   "titel": "Gewerbeabfall richtig trennen",
-  "teaser": "Kartons, Folien und Geschenkpapier: Für Gewerbebetriebe ist Trennen Pflicht. Die Übersicht enthält die Änderung der GewAbfV vom Juli 2026.",
+  "teaser": "Kartons, Folien und Geschenkpapier: Für Gewerbebetriebe ist Trennen Pflicht. Die Checkliste enthält die Änderung der GewAbfV vom Juli 2026.",
   "pdf": "advent/gewerbeabfall-trennen.pdf"
  },
  {
@@ -157,7 +157,7 @@
   "tag": 23,
   "kurz": "Silvester",
   "titel": "Silvesterfeuerwerk: was erlaubt ist",
-  "teaser": "Feuerwerk ist nur an zwei Tagen im Jahr ohne Erlaubnis erlaubt. Hier stehen Verkaufstage, Verbote und was auf dem Betriebsgelände gilt.",
+  "teaser": "Feuerwerk ist nur an zwei Tagen im Jahr ohne Erlaubnis erlaubt. Die Checkliste enthält Verkaufstage, Verbote und was auf dem Betriebsgelände gilt.",
   "pdf": "advent/silvesterfeuerwerk.pdf"
  },
  {
