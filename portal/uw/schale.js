@@ -43,10 +43,66 @@ var D = P.daten;
 D.thema = M.thema;
 D.titel = M.titel;
 D.bestehen_prozent = M.bestehen_prozent || 80;
+D.sprache = function(){ return P.sprache(); };
 D.marke = M.marke || {};
 D.bloecke = M.bloecke.map(function(b){ return {datei: b.block, titel: b.meta.titel,
                                               dauer: b.meta.dauer_min, pflicht: true}; });
 var SPEICHER = 'oak-uw-stand-' + M.thema;
+
+/* Sprachen: angeboten wird nur, was für ALLE Kapitel geprüft übersetzt ist (Nik 12.12.2026) */
+var ANGEBOT = ['de'].concat(['en','tr','ar','sq'].filter(function(c){
+  return M.bloecke.length && M.bloecke.every(function(b){
+    var u = b.uebersetzungen || (b.meta && b.meta.uebersetzungen) || {}; return !!u[c]; }); }));
+P.setzeAngebot(ANGEBOT);
+function uebKurs(){ return ((M.uebersetzungen || {})[P.sprache()]) || {}; }
+function titelVon(b){
+  var u = (b.uebersetzungen || (b.meta && b.meta.uebersetzungen) || {})[P.sprache()];
+  return (u && u.meta && u.meta.titel) || b.meta.titel || b.block;
+}
+/* Bedientexte der Tafel je Sprache */
+var TS = {
+  de:{nicht_begonnen:'Noch nicht begonnen', alle_fertig:'Alle Kapitel abgeschlossen', in_arbeit:'In Bearbeitung', kapitel:'Kapitel', kapitel_n:'{n} Kapitel',
+      etwa:'etwa {n} Minuten', fragen:'Jedes Kapitel endet mit Fragen.', ca:'ca. {n} Min.',
+      h_naechstes:'Sobald alle Kapitel abgeschlossen sind, geht es mit dem nächsten Modul weiter.',
+      h_modul_fertig:'Modul abgeschlossen. Weiter geht es mit Modul {n} von {m}.',
+      h_nachweis:'Sobald alle Kapitel abgeschlossen sind, kannst du den Nachweis erstellen.',
+      h_alle_module:'Alle Module sind abgeschlossen. Jetzt Bestätigung und Unterschrift.',
+      h_unterschrift:'Alle Kapitel sind abgeschlossen. Jetzt Name und Unterschrift eintragen.',
+      modul_von:'Modul {n} von {m} deiner Unterweisung', sprache:'Sprache wählen'},
+  en:{nicht_begonnen:'Not started yet', alle_fertig:'All chapters completed', in_arbeit:'In progress', kapitel:'chapters', kapitel_n:'{n} chapters',
+      etwa:'about {n} minutes', fragen:'Each chapter ends with questions.', ca:'approx. {n} min',
+      h_naechstes:'Once all chapters are completed, you will continue with the next module.',
+      h_modul_fertig:'Module completed. Next is module {n} of {m}.',
+      h_nachweis:'Once all chapters are completed, you can create your training record.',
+      h_alle_module:'All modules are completed. Now confirm and sign.',
+      h_unterschrift:'All chapters are completed. Now enter your name and signature.',
+      modul_von:'Module {n} of {m} of your safety instruction', sprache:'Choose language'},
+  tr:{nicht_begonnen:'Henüz başlanmadı', alle_fertig:'Tüm bölümler tamamlandı', in_arbeit:'Devam ediyor', kapitel:'bölüm', kapitel_n:'{n} bölüm',
+      etwa:'yaklaşık {n} dakika', fragen:'Her bölüm sorularla biter.', ca:'yakl. {n} dk.',
+      h_naechstes:'Tüm bölümleri bitirince bir sonraki modüle geçersin.',
+      h_modul_fertig:'Modül tamamlandı. Sırada modül {n} / {m} var.',
+      h_nachweis:'Tüm bölümler tamamlandığında kaydı oluşturabilirsin.',
+      h_alle_module:'Tüm modüller tamamlandı. Şimdi onayla ve imzala.',
+      h_unterschrift:'Tüm bölümler tamamlandı. Şimdi adını ve imzanı gir.',
+      modul_von:'Eğitiminin {n}. modülü (toplam {m})', sprache:'Dil seç'},
+  ar:{nicht_begonnen:'لم يبدأ بعد', alle_fertig:'اكتملت جميع الفصول', in_arbeit:'قيد التنفيذ', kapitel:'فصول', kapitel_n:'عدد الفصول: {n}',
+      etwa:'المدة بالدقائق: {n} تقريبًا', fragen:'ينتهي كل فصل بأسئلة.', ca:'الدقائق: {n} تقريبًا',
+      h_naechstes:'بعد إكمال جميع الفصول تنتقل إلى الوحدة التالية.',
+      h_modul_fertig:'اكتملت الوحدة. التالية هي الوحدة {n} من {m}.',
+      h_nachweis:'بعد إكمال جميع الفصول يمكنك إنشاء إثبات المشاركة.',
+      h_alle_module:'اكتملت جميع الوحدات. الآن التأكيد والتوقيع.',
+      h_unterschrift:'اكتملت جميع الفصول. أدخل الآن اسمك وتوقيعك.',
+      modul_von:'الوحدة {n} من {m} من تدريب السلامة الخاص بك', sprache:'اختر اللغة'},
+  sq:{nicht_begonnen:'Ende nuk ka filluar', alle_fertig:'Të gjithë kapitujt janë përfunduar', in_arbeit:'Në proces', kapitel:'kapituj', kapitel_n:'{n} kapituj',
+      etwa:'rreth {n} minuta', fragen:'Çdo kapitull përfundon me pyetje.', ca:'rreth {n} min.',
+      h_naechstes:'Pasi të përfundosh të gjithë kapitujt, vazhdon me modulin tjetër.',
+      h_modul_fertig:'Moduli u përfundua. Vazhdon me modulin {n} nga {m}.',
+      h_nachweis:'Pasi të përfundosh të gjithë kapitujt, mund të krijosh vërtetimin.',
+      h_alle_module:'Të gjitha modulet janë përfunduar. Tani konfirmo dhe nënshkruaj.',
+      h_unterschrift:'Të gjithë kapitujt janë përfunduar. Tani shkruaj emrin dhe nënshkrimin.',
+      modul_von:'Moduli {n} nga {m} i udhëzimit tënd', sprache:'Zgjidh gjuhën'}
+};
+function TT(k, n, m){ var x = (TS[P.sprache()] || TS.de)[k] || TS.de[k] || k; return x.replace('{n}', n).replace('{m}', m); }
 
 function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls;
   if(html!=null) e.innerHTML=html; return e; }
@@ -215,7 +271,8 @@ function absenden(name, frage){
     ergebnis: {richtig: b.richtig, gesamt: b.gesamt, prozent: b.prozent, schwelle: b.schwelle},
     bestanden: b.bestanden, bestaetigung: true, nachfrage: frage,
     unterschrift: zeichenFlaeche ? zeichenFlaeche.toDataURL('image/png') : '',
-    faellig_am: faellig(), version: D.version || 1
+    faellig_am: faellig(), version: D.version || 1,
+    sprache: (typeof D.sprache === 'function' ? D.sprache() : (window.OAK_SPRACHE || 'de'))
   };
   var knopf = document.getElementById('nwSenden');
   knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
@@ -343,35 +400,100 @@ function naechsterOffener(){
   return -1;
 }
 
+/* --- Sprachwahl vor dem Start --------------------------------------------
+   Nur Chrome-Uebersetzung (keine Cloud): Inhalte bleiben deutsch (lang="de"), Chrome
+   bietet die Uebersetzung an. Knoepfe und Bedientexte kommen aus der festen Tabelle im
+   Player (P.T). Die Wahl geht mit in den Abschluss (postMessage) und den Nachweis. */
+var SPRACH_KEY = 'oak-uw-sprache';
+var gewaehlt = false;
+function spracheVorgabe(){
+  var T = window.__OAK_TERMINAL || null;
+  if(T && T.sprache) return T.sprache;
+  var L = T && T.lauf;
+  if(L && L.nr > 1){ try{ return sessionStorage.getItem(SPRACH_KEY); }catch(e){} }
+  return null;
+}
+var WELT = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>';
+function zeigeSprachwahl(){
+  var html = '<div class="sprach-kopf" translate="no">' + WELT
+    + '<div><h1 lang="de">Sprache wählen</h1><p class="unter" lang="en">Language · Dil · <span lang="ar" dir="rtl">اللغة</span> · Gjuha</p></div></div>'
+    + '<div class="sprachen" translate="no">'
+    + P.sprachen.filter(function(s){ return ANGEBOT.indexOf(s.code) >= 0; }).map(function(s){
+        return '<button type="button" class="sprache" data-code="' + s.code + '" lang="' + s.code + '"'
+          + (s.code === 'ar' ? ' dir="rtl"' : '') + '>' + (s.flagge ? '<img class="flagge" alt="" src="' + s.flagge + '">' : '')
+          + '<span>' + esc(s.name) + '</span></button>'; }).join('')
+    + '</div>';
+  var t = P.zeigeTafel(html);
+  t.querySelectorAll('.sprache').forEach(function(b){
+    b.onclick = function(){ spracheSetzen(b.dataset.code, true); };
+  });
+}
+function spracheSetzen(code, mitHinweis){
+  P.setzeSprache(code);
+  gewaehlt = true;
+  try{ sessionStorage.setItem(SPRACH_KEY, P.sprache()); }catch(e){}
+  zeigeStart();     // feste Übersetzungen: kein Chrome-Hinweis mehr
+}
+/* Sprachwechsel während der Unterweisung (Kopfzeile): Tafel neu zeichnen, Kapitel baut der Player selbst neu */
+P.beiSprache = function(code){
+  try{ sessionStorage.setItem(SPRACH_KEY, code); }catch(e){}
+  P.kurs.bloecke = M.bloecke.map(function(b){ return {block: b.block, titel: titelVon(b), dauer: b.meta.dauer_min}; });
+  if(P.kurs.aktiv < 0) zeigeStart();
+};
+/* Kurzer bebilderter Hinweis in der Zielsprache: Chrome uebersetzt die Seite */
+function zeigeUebersetzHinweis(){
+  var sp = P.sprache();
+  var html = '<div class="uebersetz-hinweis">'
+    + '<p translate="no" lang="' + sp + '"' + (sp === 'ar' ? ' dir="rtl"' : '') + '>' + esc(P.T('chrome')) + '</p>'
+    + '<svg viewBox="0 0 400 210" role="img" aria-hidden="true">'
+    +   '<rect x="8" y="22" width="384" height="64" rx="14" fill="#fff" stroke="#5F6C80" stroke-width="3"/>'
+    +   '<circle cx="40" cy="54" r="9" fill="none" stroke="#5F6C80" stroke-width="3"/>'
+    +   '<rect x="66" y="47" width="210" height="14" rx="7" fill="#D5DEEA"/>'
+    +   '<rect x="316" y="34" width="44" height="40" rx="9" fill="var(--marke)"/>'
+    +   '<path d="M324 44h14M331 44v4M326 48c2 7 8 12 13 14M337 48c-2 6-6 10-11 13M342 66l6-16 6 16M344 61h8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+    +   '<circle cx="338" cy="54" r="34" fill="none" stroke="#E0A100" stroke-width="5"/>'
+    +   '<path d="M338 196V100M322 116l16-16 16 16" fill="none" stroke="#E0A100" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '</svg></div>'
+    + '<div class="tafel-fuss" translate="no"><button class="btn" id="tfLos">' + esc(P.T('los')) + '</button></div>';
+  P.zeigeTafel(html);
+  document.getElementById('tfLos').onclick = zeigeStart;
+}
+
 /* --- Start- und Abschlusstafel: Stand, Kapitelliste, Nachweis --------------- */
 function zeigeStart(){
+  if(!gewaehlt){
+    var v = spracheVorgabe();
+    if(v){ spracheSetzen(v, false); return; }
+    if(ANGEBOT.length < 2){ spracheSetzen('de', false); return; }
+    zeigeSprachwahl(); return;
+  }
+  P.kurs.bloecke = M.bloecke.map(function(b){ return {block: b.block, titel: titelVon(b), dauer: b.meta.dauer_min}; });
   var s = stand();
   var fertig = M.bloecke.filter(function(b){ return s[b.block]; }).length;
   var proz = M.bloecke.length ? Math.round(fertig / M.bloecke.length * 100) : 0;
-  var minuten = M.bloecke.reduce(function(a,b){ return a + (b.meta.dauer_min || 0); }, 0);
+  var minuten = M.bloecke.reduce(function(a,b){ return a + (Number(b.meta.dauer_min) || 0); }, 0);
   var umfang = 2 * Math.PI * 30;
   var naechster = naechsterOffener();
   P.kurs.aktiv = -1;
 
   var T = window.__OAK_TERMINAL || null, L = (T && T.lauf) || null;
   var html =
-    (L && L.gesamt > 1 ? '<p class="tafel-hinweis">Modul ' + L.nr + ' von ' + L.gesamt + ' deiner Unterweisung</p>' : '')
-  + '<h1>' + esc(M.titel) + '</h1>'
-  + '<p class="unter">' + esc(M.untertitel || '') + '</p>'
+    (L && L.gesamt > 1 ? '<p class="tafel-hinweis">' + esc(TT('modul_von', L.nr, L.gesamt)) + '</p>' : '')
+  + '<h1>' + esc(uebKurs().titel || M.titel) + '</h1>'
+  + ((uebKurs().untertitel || M.untertitel) ? '<p class="unter">' + esc(uebKurs().untertitel || M.untertitel) + '</p>' : '')
   + '<div class="tafel-stand">'
-    + '<div class="ring"><svg width="72" height="72" viewBox="0 0 72 72">'
+    + '<div class="ring" translate="no"><svg width="72" height="72" viewBox="0 0 72 72">'
       + '<circle class="bahn" cx="36" cy="36" r="30"></circle>'
       + '<circle class="fort" cx="36" cy="36" r="30" stroke-dasharray="' + (umfang * proz / 100) + ' ' + umfang + '"></circle></svg>'
       + '<b>' + proz + ' %</b></div>'
-    + '<div class="txt"><h2>' + (proz === 0 ? 'Noch nicht begonnen' : (proz === 100 ? 'Alle Kapitel abgeschlossen' : 'In Bearbeitung')) + '</h2>'
-      + '<p>' + M.bloecke.length + ' Kapitel' + (minuten ? ', insgesamt etwa ' + minuten + ' Minuten' : '')
-      + '. Jedes Kapitel endet mit ein paar Fragen.</p></div>'
+    + '<div class="txt"><h2>' + esc(proz === 0 ? TT('nicht_begonnen') : (proz === 100 ? TT('alle_fertig') : TT('in_arbeit'))) + '</h2>'
+      + '<p>' + esc(TT('kapitel_n', M.bloecke.length)) + (minuten ? ', ' + esc(TT('etwa', minuten)) : '')
+      + '. ' + esc(TT('fragen')) + '</p></div>'
     + '<button class="btn" id="tfWeiter"></button>'
   + '</div>'
   + '<div class="tafel-liste" id="tfListe"></div>'
   + '<p class="tafel-hinweis" id="tfHinweis"></p>'
-  + '<p><button class="btn gut" id="abschluss" disabled>' + HAKEN
-  + (L && !L.letztes ? 'Weiter mit Modul ' + (L.nr + 1) + ' von ' + L.gesamt : 'Nachweis erstellen') + '</button></p>';
+  + '<div class="tafel-fuss"><button class="btn gut" id="abschluss" disabled>' + HAKEN + '<span id="abText"></span></button></div>';
 
   P.zeigeTafel(html);
 
@@ -380,37 +502,38 @@ function zeigeStart(){
     var ist = !!s[b.block];
     var z = el('div','zeile' + (ist ? ' fertig' : ''));
     z.appendChild(el('span','nr', ist ? HAKEN : String(i + 1)));
-    z.appendChild(el('span', null, esc(b.meta.titel || b.block)));
-    z.appendChild(el('small', null, (b.meta.dauer_min ? 'ca. ' + b.meta.dauer_min + ' Min.' : '') + (ist ? ' · abgeschlossen' : '')));
+    var tt = el('span', null, esc(titelVon(b))); tt.title = titelVon(b);
+    z.appendChild(tt);
+    z.appendChild(el('small', null, (b.meta.dauer_min ? esc(TT('ca', b.meta.dauer_min)) : '')));
     z.onclick = function(){ oeffne(i); };
     liste.appendChild(z);
   });
 
-  var w = document.getElementById('tfWeiter');
-  w.textContent = naechster < 0 ? 'Alles erledigt' : (fertig ? 'Weiter mit Kapitel ' + (naechster + 1) : 'Beginnen');
-  w.disabled = naechster < 0;
+  var w = P.ui(document.getElementById('tfWeiter'));
+  w.textContent = fertig ? P.T('weiter') : P.T('beginnen');
+  w.hidden = naechster < 0;
   w.onclick = function(){ if(naechster >= 0) oeffne(naechster); };
 
-  var ab = document.getElementById('abschluss');
+  var ab = P.ui(document.getElementById('abschluss'));
+  document.getElementById('abText').textContent = (L && !L.letztes)
+    ? P.T('weiter') + ' (' + (L.nr + 1) + '/' + L.gesamt + ')' : P.T('nachweis');
   ab.disabled = proz < 100;
   if(L && !L.letztes){
     document.getElementById('tfHinweis').textContent = proz < 100
-      ? 'Sobald alle Kapitel abgeschlossen sind, geht es mit dem nächsten Modul weiter.'
-      : 'Modul abgeschlossen. Weiter geht es mit Modul ' + (L.nr + 1) + ' von ' + L.gesamt + '.';
+      ? TT('h_naechstes') : TT('h_modul_fertig', L.nr + 1, L.gesamt);
     ab.onclick = function(){
       var b = bilanz();
       try{ window.parent.postMessage({type:'oak-uw-modul-fertig', thema: M.thema, titel: M.titel,
-        richtig: b.richtig, gesamt: b.gesamt, prozent: b.prozent, bestanden: b.bestanden,
+        richtig: b.richtig, gesamt: b.gesamt, prozent: b.prozent, bestanden: b.bestanden, sprache: P.sprache(),
         bausteine: M.bloecke.map(function(x){ return x.meta.titel || x.block; })}, '*'); }catch(e){}
     };
   } else {
     document.getElementById('tfHinweis').textContent = proz < 100
-      ? 'Sobald alle Kapitel abgeschlossen sind, kannst du den Nachweis erstellen.'
-      : (L ? 'Alle Module sind abgeschlossen. Jetzt Bestätigung und Unterschrift.' : 'Alle Kapitel sind abgeschlossen. Jetzt Name und Unterschrift eintragen.');
+      ? TT('h_nachweis') : (L ? TT('h_alle_module') : TT('h_unterschrift'));
     ab.onclick = nachweisFormular;
   }
 
-  document.getElementById('mModul').textContent = M.titel;
+  document.getElementById('mModul').textContent = uebKurs().titel || M.titel;
   document.title = M.titel + ((M.marke && M.marke.firma) ? ' · ' + M.marke.firma : '');
   P.fortschritt();
 }
@@ -423,7 +546,7 @@ function oeffne(i){
 /* Kapitel geschafft: weiter zum nächsten offenen, am Ende zur Tafel. */
 P.beiAbschluss = function(){
   var n = naechsterOffener();
-  if(n >= 0 && n !== P.kurs.aktiv){ melde('Kapitel abgeschlossen. Weiter geht es mit Kapitel ' + (n + 1) + '.'); oeffne(n); }
+  if(n >= 0 && n !== P.kurs.aktiv){ melde(P.T('kapitel_fertig')); oeffne(n); }
   else { zeigeStart(); }
 };
 
