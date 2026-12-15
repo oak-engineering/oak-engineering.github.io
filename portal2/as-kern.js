@@ -161,7 +161,7 @@ async function asLaden(){
   quellen.forEach(([t, q], i) => { const v1 = (rest[eigen.length + i] || []).map(q.zuV2); AS.db[t] = q.ganz ? v1 : (AS.db[t] || []).concat(v1); });
   ["as_einheit", "as_taetigkeit", "as_gefaehrdung", "as_arbeitssystem"].forEach(t => AS.db[t].sort((a, b) => (a.sort || 0) - (b.sort || 0)));
   /* Paket „nur Sicherheitskultur“ (eigenständiges Angebot, as_organisation.daten.paket) bzw. Zugang „nur Rundgänge“: nur dieses Modul */
-  AS.nurModul = AS.nurRundgang || (!AS.oak && asOrgDaten().paket === "sicherheitskultur");
+  AS.nurModul = AS.nurRundgang || (!AS.oak && ["sicherheitskultur", "module"].includes(asOrgDaten().paket));
   if(typeof asBereichNachLaden === "function") asBereichNachLaden();
   if(typeof asMarkeAnwenden === "function") asMarkeAnwenden();
   if(typeof asNameSetzen === "function") asNameSetzen();
@@ -538,12 +538,18 @@ function asIcon(k){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${AS_ICO
 
 /* ---------------- Navigation ---------------- */
 function asGehe(ziel){ location.hash = "#" + ziel; }
+/* Zugang „nur Modul“: Paket Sicherheitskultur bzw. einzeln gebuchte Module (Nik 15.12.2026: Module einzeln übers Cockpit,
+   alles andere fehlt dann) – nur die Seiten der digitalen Zwillinge */
+function asNurModulSeiten(){
+  return !AS.nurRundgang && asOrgDaten().paket === "module" ? ["module", "pruefungen", "maengel", "unterweisungen", "kalender", "hilfe"] : ["sicherheitskultur"];
+}
+function asNurModulErlaubt(s){ return asNurModulSeiten().includes(s); }
 function asHashLesen(){
-  const std = AS.nurModul && AS_SEITEN.sicherheitskultur ? "sicherheitskultur"   // Zugang „nur Rundgänge“ oder Betrieb mit Paket „nur Sicherheitskultur“
+  const std = AS.nurModul && AS_SEITEN[asNurModulSeiten()[0]] ? asNurModulSeiten()[0]   // Zugang „nur Rundgänge“ oder Betrieb mit Paket „nur Sicherheitskultur“
     : asDarf("oak") || !AS_SEITEN.start ? "cockpit" : "start";   // OAK startet mit der Übersicht, der Betrieb mit der Startseite
   const h = decodeURIComponent(location.hash.replace(/^#/, "")) || std;
   const [s, r] = h.split("/");
-  AS.seite = AS_SEITEN[s] && (asDarf("pflegen") || !AS_SEITEN[s].nurFachkraft) && (!AS.nurModul || s === "sicherheitskultur") ? s : std;
+  AS.seite = AS_SEITEN[s] && (asDarf("pflegen") || !AS_SEITEN[s].nurFachkraft) && (!AS.nurModul || asNurModulErlaubt(s)) ? s : std;
   if(r) AS.reiter[AS.seite] = r;
 }
 /* Seitenleiste wie V1 (Phase 5, 05.11.2026): 248 px, Einträge 44 px, aktiv = Akzentfläche + Strich links, rote Zähler,
@@ -552,7 +558,7 @@ function asHashLesen(){
    OAK sieht die Fachgruppen (klappbar, gemerkt im Gerät), der Betrieb das Kundenmenü mit den V1-Begriffen (immer offen). */
 const AS_NAV_GRUPPEN = [
   ["ueberblick", "Überblick", ["start", "cockpit", "assistent", "leitfaden", "pflichten", "einrichtung"]],
-  ["organisation", "Organisation", ["organisation", "check", "nachweise", "notfall", "prozesse"]],
+  ["organisation", "Organisation", ["organisation", "module", "check", "nachweise", "notfall", "prozesse"]],
   ["gefaehrdungen", "Gefährdungen", ["bda", "massnahmen", "mitzeichnung", "gefahrstoffe"]],
   ["anlagen", "Anlagen & Betrieb", ["anlagen", "pruefungen", "maengel", "psa", "hallenplan", "vorort"]],
   ["personal", "Personal", ["unterweisungen", "fremdfirmen", "vorfaelle", "sicherheitskultur"]],
@@ -566,7 +572,7 @@ const AS_NAV_KUNDE = [
   ["Anlagen & Gefahrstoffe", ["anlagen", "pruefungen", "maengel", "gefahrstoffe", "psa", "hallenplan"]],
   ["Beschäftigte", ["unterweisungen", "nachweise", "fremdfirmen", "sicherheitskultur"]],
   ["Melden & Fragen", ["vorfaelle", ["vorfaelle/umwelt", "Umweltvorfälle", () => asNavUmwelt()], "vorort", "fragen"]],
-  ["Organisation", ["organisation", ["organisation/pflichten", "Pflichten & Verantwortung"], "notfall", "bda", "massnahmen", ["mitzeichnung", "", () => asDarf("pflegen") || asDarf("freigeben")], ["steuerung/asa", "Arbeitsschutzausschuss"]]],
+  ["Organisation", ["organisation", ["organisation/pflichten", "Pflichten & Verantwortung"], "module", "notfall", "bda", "massnahmen", ["mitzeichnung", "", () => asDarf("pflegen") || asDarf("freigeben")], ["steuerung/asa", "Arbeitsschutzausschuss"]]],
   ["Informationen", ["aktuelles", "unterlagen", ["steuerung/log", "Logbuch"]]],
 ];
 const AS_NAV_KUNDE_FUSS = ["leistungen", "datenschutz", "hilfe"];
@@ -582,7 +588,7 @@ const AS_TITEL_ALT = { bda: ["Beurteilung der Arbeitsbedingungen"], mitzeichnung
   notfall: ["Notfallorganisation"], steuerung: ["Steuerung"], anlagen: ["Anlagen"], organisation: ["Organisation"] };
 function asKundenSicht(){ return !asDarf("oak"); }   // Betriebskonten und Prüfansicht ?als=betrieb
 function asNavFrei(k){ return typeof asFunktionAn === "function" ? asFunktionAn(k) !== false : true; }   // Funktionen-Freischaltung (Phase 1), sobald vorhanden
-function asNavSicht(k){ const s = AS_SEITEN[k]; return !!s && !s.versteckt && (asDarf("pflegen") || !s.nurFachkraft) && asNavFrei(k) && (!AS.nurModul || k === "sicherheitskultur"); }
+function asNavSicht(k){ const s = AS_SEITEN[k]; return !!s && !s.versteckt && (asDarf("pflegen") || !s.nurFachkraft) && asNavFrei(k) && (!AS.nurModul || asNurModulErlaubt(k)); }
 function asNavUmwelt(){ return ((typeof AS_B !== "undefined" && AS_B.docs) || []).some(d => /^umwelt/.test(d.kategorie || "")); }
 /* Seitentitel je Sicht: Betrieb → Kundenbegriff (auch je Reiter), OAK → Fachbegriff */
 function asSeitenTitel(k, r){

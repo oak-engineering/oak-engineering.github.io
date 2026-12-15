@@ -15,6 +15,7 @@ function asPfObjekte(){ return asT("as_pruefobjekt").filter(o => o.aktiv !== fal
 /* Stand eines Objekts: farbe + Text für Chips und Kacheln */
 function asPfStand(o){
   const t = o.naechste_am ? asTageSeit(o.naechste_am) : null;          // > 0 = überfällig seit t Tagen
+  if(o.gesperrt) return { k: "nicht_ok", farbe: "rot", text: "gesperrt" + (o.gesperrt_grund ? ": " + o.gesperrt_grund : "") };
   if(o.letzte_ergebnis === "nicht_ok") return { k: "nicht_ok", farbe: "rot", text: "nicht in Ordnung" };
   if(!o.letzte_am && !o.naechste_am) return { k: "nie", farbe: "grau", text: "noch nicht geprüft" };
   if(t != null && t > 0) return { k: "ueberfaellig", farbe: "rot", text: "überfällig seit " + asDat(o.naechste_am) };
@@ -233,9 +234,66 @@ async function asPfDatei(f){
    der Datenbank-Trigger as_pruefung_mangel an und setzt mangel_id (stufe11_folgen_2026-11-06.sql) – hier nicht doppelt. */
 async function asPfSpeichern(ergebnisse, datum, pruefer, runde){
   const zeilen = ergebnisse.map(e => ({ kunde_slug: AS.kunde, objekt_id: e.o.id, datum, ergebnis: e.ergebnis, pruefer_name: pruefer || AS.ich,
-    bemerkung: e.bemerkung || null, nachweis_pfad: e.nachweis_pfad || null, runde, quelle: "app", erstellt_von: AS.ich }));
+    bemerkung: e.bemerkung || null, nachweis_pfad: e.nachweis_pfad || null, runde, quelle: "app", erstellt_von: AS.ich, punkte: e.punkte || null }));
   if(zeilen.length) await apiSend("POST", "/rest/v1/as_pruefung", zeilen, "return=minimal");
   await asLaden();
+}
+
+/* ---------------- Prüfpunkte (Modul-Formular, Nik 15.12.2026: digitaler Zwilling des Prüfprotokolls) ----------------
+   a.punkte aus AS_KAT.pruefarten (references/prozesse/app_kataloge.json, erzeugt von tools/modul_hochladen.py).
+   Je Punkt i. O. / Mangel / entfällt; ein Mangel macht das Ergebnis „nicht in Ordnung“ (änderbar auf „Mängel“). */
+const AS_PF_PUNKT = { ok: ["i. O.", "gruen"], mangel: ["Mangel", "rot"], entfaellt: ["entfällt", "grau"] };
+function asPfPunkteHtml(a, werte){
+  if(!(a.punkte && a.punkte.length)) return "";
+  return `<div class="pfpunkte">${a.punkte.map((p, i) => { const w = (werte || [])[i] || {};
+    return `<div class="pfp" data-i="${i}"><span class="pfp-t">${i + 1}. ${esc(p)}</span><span class="pfp-k">${Object.entries(AS_PF_PUNKT).map(([k, v]) =>
+      `<button type="button" class="btn klein ${w.ergebnis === k ? "" : "sek"}" data-pk="${k}">${v[0]}</button>`).join("")}</span></div>`; }).join("")}</div>
+    <p class="hinweis">Alle Punkte prüfen. Ein Mangel macht das Ergebnis „nicht in Ordnung“ und sperrt die Einrichtung bis zur nächsten Prüfung „in Ordnung“.</p>`;
+}
+function asPfPunkteBinden(el, a, werte, nachAenderung){
+  el.querySelectorAll(".pfp").forEach(z => z.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => {
+    const i = +z.dataset.i; werte[i] = { nr: i + 1, text: a.punkte[i], ergebnis: b.dataset.pk };
+    z.querySelectorAll("[data-pk]").forEach(x => x.classList.toggle("sek", x !== b)); if(nachAenderung) nachAenderung();
+  }));
+}
+function asPfPunkteErgebnis(a, werte){
+  if(!(a.punkte && a.punkte.length)) return null;
+  const fehlt = a.punkte.length - werte.filter(Boolean).length, maengel = werte.filter(w => w && w.ergebnis === "mangel");
+  return { fehlt, maengel, ergebnis: maengel.length ? "nicht_ok" : "ok", text: maengel.map(w => w.nr + ". " + w.text).join("; ") };
+}
+/* Prüfplakette (PP) aus dem Prüfergebnis: rund, schwarz-weiß, DYMO 28 × 89 mm; Monat/Jahr der Prüfung und der nächsten Prüfung eingekreist */
+function asPfPlaketteSvg(titel, datum, naechste){
+  const d = new Date(datum), n = naechste ? new Date(naechste) : null, ab = d.getFullYear();
+  const jahre = Array.from({ length: 6 }, (_, k) => String(ab + k).slice(-2));
+  const ring = (cx, cy, ra, ri, lab, fs) => { let t = `<circle cx="${cx}" cy="${cy}" r="${ri}" fill="none" stroke="#000" stroke-width="1.1"/>`;
+    lab.forEach((l, i) => { const a1 = (-90 - 180 / lab.length + i * 360 / lab.length) * Math.PI / 180, m = (-90 + i * 360 / lab.length) * Math.PI / 180, rm = (ra + ri) / 2;
+      t += `<line x1="${cx + ri * Math.cos(a1)}" y1="${cy + ri * Math.sin(a1)}" x2="${cx + ra * Math.cos(a1)}" y2="${cy + ra * Math.sin(a1)}" stroke="#000" stroke-width=".9"/>`
+        + `<text x="${cx + rm * Math.cos(m)}" y="${cy + rm * Math.sin(m)}" font-size="${fs}" font-weight="600" text-anchor="middle" dominant-baseline="central">${l}</text>`; });
+    return t; };
+  const mark = (cx, cy, ra, ri, n, i) => { const m = (-90 + i * 360 / n) * Math.PI / 180, rm = (ra + ri) / 2;
+    return `<circle cx="${cx + rm * Math.cos(m)}" cy="${cy + rm * Math.sin(m)}" r="${(ra - ri) * .53}" fill="none" stroke="#000" stroke-width="2.4"/>`; };
+  const kreis = (cx, cy, zeilen, dt) => { let t = `<circle cx="${cx}" cy="${cy}" r="50" fill="#fff" stroke="#000" stroke-width="1.8"/>`
+      + ring(cx, cy, 50, 37.5, ["12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"], 9.2) + ring(cx, cy, 37.5, 27, jahre, 7.2);
+    zeilen.forEach((z, k) => { t += `<text x="${cx}" y="${cy - (zeilen.length > 1 ? 6 : 2) + k * 9}" font-size="${zeilen.length > 1 ? 7 : 8.5}" font-weight="700" text-anchor="middle" dominant-baseline="central">${z}</text>`; });
+    if(dt){ t += mark(cx, cy, 50, 37.5, 12, dt.getMonth() + 1 === 12 ? 0 : dt.getMonth() + 1);
+      const j = jahre.indexOf(String(dt.getFullYear()).slice(-2)); if(j >= 0) t += mark(cx, cy, 37.5, 27, 6, j); }
+    return t; };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 345 104" font-family="Arial,sans-serif"><rect width="345" height="104" fill="#fff"/>
+    ${kreis(52, 52, ["GEPRÜFT"], d)}${kreis(293, 52, ["NÄCHSTE", "PRÜFUNG"], n)}
+    <text x="172.5" y="22" font-size="12" font-weight="700" text-anchor="middle">${esc(String(titel).toUpperCase().slice(0, 14))}</text>
+    <text x="172.5" y="40" font-size="7.5" text-anchor="middle">geprüft durch</text>
+    <text x="172.5" y="55" font-size="10.5" font-weight="700" text-anchor="middle">${esc(AS.ich || "")}</text>
+    <text x="172.5" y="72" font-size="8" text-anchor="middle">${esc(asDat(datum))}</text></svg>`;
+}
+function asPfPlaketteDruck(liste){   // liste: [{ o, datum }]
+  const w = window.open("", "_blank"); if(!w){ asMeldung("Bitte Pop-ups erlauben"); return; }
+  const seiten = liste.map(x => { const a = asPfArt(x.o.art), n = x.o.intervall_monate || a.intervall;
+    const nd = n ? new Date(new Date(x.datum).setMonth(new Date(x.datum).getMonth() + +n)) : null;
+    return `<section>${asPfPlaketteSvg((a.titel || "").split(" ")[0], x.datum, nd)}</section>`; }).join("");
+  w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Prüfplaketten</title><style>@page{size:89mm 28mm;margin:0}
+    body{margin:0}section{width:89mm;height:28mm;page-break-after:always;display:flex;align-items:center;justify-content:center}svg{width:88mm;height:26.5mm}</style></head>
+    <body>${seiten}<script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
 }
 
 /* ---------------- Prüfrunde: eine Einrichtung je Bildschirm, Ergebnis antippen ---------------- */
@@ -258,9 +316,11 @@ function asPfRunde(liste, titel){
         <p>${asChip(n("ok") + " in Ordnung", "gruen")} ${asChip(n("maengel") + " Mängel", "gelb")} ${asChip(n("nicht_ok") + " nicht in Ordnung", "rot")} ${fehlt ? asChip(fehlt + " übersprungen", "grau") : ""}</p>
         ${n("maengel") + n("nicht_ok") ? `<p class="hinweis">${n("maengel") + n("nicht_ok")} Einträge werden in der Mängelliste angelegt.</p>` : ""}
         <div class="reihe" style="margin-top:14px;justify-content:space-between"><button class="btn sek" id="pfZur">Zurück</button><button class="btn" id="pfFertig">Speichern</button></div>`;
+      const okListe = Object.values(erg).filter(e => e.ergebnis === "ok");
       el.querySelector("#pfZur").onclick = () => { i = liste.length - 1; zeige(); };
       el.querySelector("#pfFertig").onclick = async ev => { ev.target.disabled = true;
-        try{ await asPfSpeichern(Object.values(erg), kopf.datum, kopf.pruefer, "R-" + Date.now().toString(36)); dl.close(); asZeige(); asMeldung(Object.keys(erg).length + " Prüfungen gespeichert"); }
+        try{ await asPfSpeichern(Object.values(erg), kopf.datum, kopf.pruefer, "R-" + Date.now().toString(36)); dl.close(); asZeige(); asMeldung(Object.keys(erg).length + " Prüfungen gespeichert");
+          if(okListe.length && confirm(okListe.length + " Prüfplaketten (DYMO 28 × 89 mm) jetzt drucken?")) asPfPlaketteDruck(okListe.map(e => ({ o: e.o, datum: kopf.datum }))); }
         catch(e){ ev.target.disabled = false; asMeldung("Fehler: " + (e.message || e)); } };
       return;
     }
@@ -269,15 +329,25 @@ function asPfRunde(liste, titel){
       <div style="height:6px;background:var(--linie);border-radius:3px;margin:6px 0 12px"><div style="height:6px;width:${Math.round((i) / liste.length * 100)}%;background:var(--blau);border-radius:3px"></div></div>
       <h3>${esc(o.bezeichnung)}</h3>
       <p class="hinweis" style="margin:0 0 8px">${esc(a.titel)}${asPfOrt(o) ? " · " + esc(asPfOrt(o)) : ""} · ${esc(s.text)}</p>
-      <p><b>Prüfen:</b> ${esc(a.frage || "Funktion in Ordnung")}</p>
+      ${a.punkte && a.punkte.length ? asPfPunkteHtml(a, e.punkte) : `<p><b>Prüfen:</b> ${esc(a.frage || "Funktion in Ordnung")}</p>`}
       <div class="reihe" style="gap:8px;flex-wrap:wrap;margin:10px 0">${Object.entries(AS_PF_ERG).map(([k, v]) =>
         `<button class="btn ${e.ergebnis === k ? "" : "sek"}" data-erg="${k}" style="flex:1 1 140px;min-height:52px">${esc(v[0])}</button>`).join("")}</div>
       <label style="display:flex;flex-direction:column;gap:4px">Bemerkung${e.ergebnis && e.ergebnis !== "ok" ? " (was ist nicht in Ordnung?)" : " (optional)"}<textarea id="pfBem" rows="2">${esc(e.bemerkung || "")}</textarea></label>
       <div class="reihe" style="margin-top:14px;justify-content:space-between"><button class="btn sek" id="pfZur">Zurück</button><button class="btn sek" id="pfWeiter">${e.ergebnis ? "Weiter" : "Überspringen"}</button></div>`;
     const bem = el.querySelector("#pfBem");
+    if(a.punkte && a.punkte.length){
+      const pw = (erg[o.id] && erg[o.id].punkte) || [];
+      asPfPunkteBinden(el, a, pw, () => { const r = asPfPunkteErgebnis(a, pw);
+        erg[o.id] = Object.assign(erg[o.id] || { o }, { o, punkte: pw.slice(), ergebnis: r.fehlt ? (erg[o.id] || {}).ergebnis : r.ergebnis });
+        if(r.maengel.length && !bem.value.trim()) bem.value = "Mangel: " + r.text;
+        el.querySelectorAll("[data-erg]").forEach(x => x.classList.toggle("sek", x.dataset.erg !== erg[o.id].ergebnis)); });
+    }
     el.querySelectorAll("[data-erg]").forEach(b => b.onclick = () => { const k = b.dataset.erg;
+      const pr = a.punkte && a.punkte.length ? asPfPunkteErgebnis(a, (erg[o.id] && erg[o.id].punkte) || []) : null;
+      if(pr && pr.fehlt){ asMeldung("Bitte zuerst alle " + a.punkte.length + " Prüfpunkte bewerten (" + pr.fehlt + " offen)."); return; }
+      if(pr && k === "ok" && pr.maengel.length){ asMeldung("Es ist ein Mangel markiert – „in Ordnung“ ist so nicht möglich."); return; }
       if(k !== "ok" && !bem.value.trim()){ erg[o.id] = { o, ergebnis: k, bemerkung: "" }; zeige(); el.querySelector("#pfBem").focus(); asMeldung("Bitte kurz beschreiben, was nicht in Ordnung ist."); return; }
-      erg[o.id] = { o, ergebnis: k, bemerkung: bem.value.trim() }; i++; zeige(); });
+      erg[o.id] = { o, ergebnis: k, bemerkung: bem.value.trim(), punkte: erg[o.id] && erg[o.id].punkte }; i++; zeige(); });
     el.querySelector("#pfZur").onclick = () => { if(erg[o.id]) erg[o.id].bemerkung = bem.value.trim(); i--; zeige(); };
     el.querySelector("#pfWeiter").onclick = () => { if(erg[o.id]){ erg[o.id].bemerkung = bem.value.trim(); if(erg[o.id].ergebnis !== "ok" && !erg[o.id].bemerkung){ asMeldung("Bitte kurz beschreiben, was nicht in Ordnung ist."); return; } } i++; zeige(); };
   };
