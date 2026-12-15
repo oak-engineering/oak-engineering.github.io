@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Leiter-Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Leiter-Check per QR an der Leiter (Nik 15.12.2026, digitaler Zwilling von AH-08). Ohne Login, Melde-Code des Betriebs.
+   Kontrolle vor Verwendung wird nicht aufgezeichnet; nur ein Mangel → Mängelliste + Leiter gesperrt. */
+:root{--gruen:#2D6A4F;--tief:#1B4332;--zart:#D8F3DC;--rot:#C62828;--rotz:#fdecea;--grau:#5b6b7a;--linie:#dfe6e2}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:400 16px/1.35 Jost,'Segoe UI',Arial,sans-serif;color:#1a222c;background:#F3F8F4;display:flex;flex-direction:column}
+header{background:var(--tief);color:#fff;padding:10px 16px}header h1{font:700 22px/1.1 'Cormorant Garamond',Georgia,serif;margin:0}
+header small{opacity:.85}
+main{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 16px;overflow:auto}
+.karte{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.leiter b{font-size:18px}.leiter small{display:block;color:var(--grau)}
+.gesperrt{background:var(--rot);color:#fff;border-radius:12px;padding:14px;font-weight:600;font-size:18px;text-align:center}
+.punkte{display:flex;flex-direction:column;gap:6px}
+.p{display:flex;align-items:center;gap:10px;border:1.5px solid var(--linie);border-radius:10px;padding:9px 10px;background:#fff;cursor:pointer;min-height:46px}
+.p .nr{flex:0 0 26px;height:26px;border-radius:50%;background:var(--gruen);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;font-size:14px}
+.p .tx{flex:1}.p .st{font-size:13px;font-weight:600;color:var(--gruen)}
+.p.mangel{border-color:var(--rot);background:var(--rotz)}.p.mangel .nr{background:var(--rot)}.p.mangel .st{color:var(--rot)}
+textarea,input{width:100%;font:inherit;border:1.5px solid var(--linie);border-radius:10px;padding:9px 10px}
+.knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--linie)}
+button.b{font:600 16px Jost,sans-serif;border-radius:999px;padding:14px 10px;border:2px solid var(--gruen);background:#fff;color:var(--gruen);cursor:pointer}
+button.b.voll{background:var(--gruen);color:#fff}button.b.rot{border-color:var(--rot);background:var(--rot);color:#fff}button.b:disabled{opacity:.5}
+.ergebnis{text-align:center;padding:30px 16px}.ergebnis h2{font:700 26px/1.15 'Cormorant Garamond',Georgia,serif;margin:0 0 10px}
+.hinweis{font-size:13px;color:var(--grau)}
+footer{text-align:center;font-size:12px;color:var(--grau);padding:6px 16px 10px}footer a{color:var(--grau)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Leiter-Check</h1><small id="betrieb">vor jeder Benutzung · 30 Sekunden</small></header>
+<main id="haupt">
+  <div class="karte leiter" id="leiter"><b>wird geladen …</b></div>
+  <div class="gesperrt" id="gesperrt" hidden></div>
+  <div class="karte" id="pruefen" hidden>
+    <p class="hinweis" style="margin:0 0 8px">Prüfe die Leiter. Tippe einen Punkt an, wenn er <b>nicht</b> in Ordnung ist.</p>
+    <div class="punkte" id="punkte"></div>
+    <div id="mangelBox" hidden style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+      <textarea id="text" rows="2" placeholder="Was genau ist nicht in Ordnung? (optional)"></textarea>
+      <input id="name" placeholder="Dein Name (optional)" autocomplete="name">
+    </div>
+  </div>
+</main>
+<div class="knoepfe" id="knoepfe" hidden>
+  <button class="b voll" id="ok">Alles in Ordnung</button>
+  <button class="b" id="mangel">Mangel melden</button>
+</div>
+<footer>OAK engineering · <a href="https://www.oak-engineering.de/impressum.html">Impressum</a> · <a href="https://www.oak-engineering.de/datenschutz.html">Datenschutz</a></footer>
+<script>
+"use strict";
+const CFG = { url: "https://ayieotppxrjrzdpeofkx.supabase.co", anon: "sb_publishable_fz1o6tjpwa7gjiNb17uuEg_-ZwNdFcS" };
+const Q = new URLSearchParams(location.search), TOKEN = Q.get("t") || "", OBJ = Q.get("o") || "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const markiert = new Set();
+let info = null;
+async function rpc(name, body){
+  const r = await fetch(CFG.url + "/rest/v1/rpc/" + name, { method: "POST", headers: { apikey: CFG.anon, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const t = await r.text(); let j = null; try{ j = JSON.parse(t); }catch(e){}
+  if(!r.ok) throw new Error((j && j.message) || ("Fehler " + r.status));
+  return j;
+}
+function fehlerAnOak(meldung, details){   // Fehler gehen an OAK, Daten werden gesichert (CLAUDE.md)
+  try{ fetch(CFG.url + "/rest/v1/rpc/portal_fehler_melden", { method: "POST", keepalive: true, headers: { apikey: CFG.anon, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_quelle: "leiter-check", p_meldung: meldung, p_details: details, p_token: TOKEN }) }); }catch(e){}
+}
+function datum(d){ return d ? String(d).slice(0, 10).split("-").reverse().join(".") : "–"; }
+function zeigeErgebnis(titel, text, rot){
+  $("haupt").innerHTML = `<div class="karte ergebnis" style="${rot ? "border:3px solid var(--rot)" : ""}"><h2 style="color:${rot ? "var(--rot)" : "var(--tief)"}">${esc(titel)}</h2><p>${esc(text)}</p></div>`;
+  $("knoepfe").hidden = true;
+}
+async function laden(){
+  if(!TOKEN || !OBJ){ zeigeErgebnis("Link unvollständig", "Bitte den QR-Code an der Leiter erneut scannen.", true); return; }
+  try{ info = await rpc("leiter_check_info", { p_token: TOKEN, p_objekt: OBJ }); }
+  catch(e){ zeigeErgebnis("Nicht möglich", e.message, true); return; }
+  $("betrieb").textContent = (info.betrieb ? info.betrieb + " · " : "") + "vor jeder Benutzung · 30 Sekunden";
+  $("leiter").innerHTML = `<b>${esc(info.bezeichnung)}</b><small>${[info.nr ? "Nr. " + info.nr : "", info.ort].filter(Boolean).map(esc).join(" · ")}</small>
+    <small>Nächste Prüfung: ${datum(info.naechste_am)}${info.naechste_am && new Date(info.naechste_am) < new Date() ? " – überfällig, bitte melden" : ""}</small>`;
+  if(info.gesperrt){ $("gesperrt").hidden = false; $("gesperrt").textContent = "GESPERRT – nicht benutzen. " + (info.grund || ""); return; }
+  $("punkte").innerHTML = (info.punkte || []).map((p, i) => `<div class="p" data-i="${i}"><span class="nr">${i + 1}</span><span class="tx">${esc(p)}</span><span class="st">OK</span></div>`).join("");
+  document.querySelectorAll(".p").forEach(el => el.onclick = () => {
+    const i = +el.dataset.i; markiert.has(i) ? markiert.delete(i) : markiert.add(i);
+    el.classList.toggle("mangel", markiert.has(i)); el.querySelector(".st").textContent = markiert.has(i) ? "Mangel" : "OK";
+    $("mangelBox").hidden = !markiert.size; $("ok").disabled = !!markiert.size; $("mangel").classList.toggle("rot", !!markiert.size);
+  });
+  $("pruefen").hidden = false; $("knoepfe").hidden = false;
+}
+$("ok").onclick = () => zeigeErgebnis("Leiter darf benutzt werden", "Danke für den Check. Halte dich an die Betriebsanweisung.", false);
+$("mangel").onclick = async () => {
+  if(!markiert.size){ $("mangelBox").hidden = false; $("text").focus(); if(!$("text").value.trim()) return; }
+  const punkte = [...markiert].sort((a, b) => a - b).map(i => (i + 1) + ". " + info.punkte[i]);
+  const daten = { p_token: TOKEN, p_objekt: OBJ, p_punkte: punkte, p_text: $("text").value.trim(), p_melder: $("name").value.trim() };
+  $("mangel").disabled = true;
+  try{ await rpc("leiter_check_melden", daten);
+    zeigeErgebnis("Leiter gesperrt", "Der Mangel ist gemeldet. Leiter nicht benutzen, kennzeichnen und beiseitestellen. Sie wird nach der Prüfung wieder freigegeben.", true); }
+  catch(e){ $("mangel").disabled = false; fehlerAnOak("Leiter-Check nicht gesendet: " + e.message, Object.assign({}, daten, { p_token: "…" }));
+    alert("Senden hat nicht geklappt: " + e.message + "\nBitte Leiter nicht benutzen und Vorgesetzten informieren."); }
+};
+laden();
+</script>
+</body>
+</html>

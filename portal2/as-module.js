@@ -14,7 +14,7 @@ const AS_MD_ART = { BA: ["ba-sammel", "Betriebsanweisung"], FO: ["formulare", "F
 async function asMdLaden(){
   const k = encodeURIComponent(AS.kunde);
   AS_MD.betrieb = await apiGet(`/rest/v1/as_modul_betrieb?kunde_slug=eq.${k}&select=*`).catch(() => []);
-  AS_MD.master = await apiGet(`/rest/v1/as_modul_master?select=modul,fassung,va_nr,titel,aenderungen,erstellt_am,anlagen:inhalt->anlagen,pruefart:inhalt->>pruefart&order=modul,fassung.desc`).catch(() => []);
+  AS_MD.master = await apiGet(`/rest/v1/as_modul_master?select=modul,fassung,va_nr,titel,aenderungen,erstellt_am,anlagen:inhalt->anlagen,anlagen_titel:inhalt->anlagen_titel,pruefart:inhalt->>pruefart&order=modul,fassung.desc`).catch(() => []);
   const v = await apiGet(`/rest/v1/as_modul_version?kunde_slug=eq.${k}&select=*&order=rev`).catch(() => []);
   AS_MD.versionen = {}; v.forEach(x => (AS_MD.versionen[x.modul] = AS_MD.versionen[x.modul] || []).push(x));
   AS_MD.geladen = true;
@@ -65,7 +65,7 @@ async function asMdUnterlagen(){
   const out = [];
   AS_MD.betrieb.forEach(b => { const m = asMdInfo(b.modul, b.master_fassung);
     (m.anlagen || []).forEach((a, i) => { const art = AS_MD_ART[a === "UW" ? "UW" : a.slice(0, 2)]; if(!art || a === "UW") return;
-      out.push({ kategorie: art[0], titel: a + " " + art[1] + " · " + m.titel, stand: null, updated_at: b.geaendert_am, _md: b.modul, _anker: i + 3,
+      out.push({ kategorie: art[0], titel: a + " " + ((m.anlagen_titel || {})[a] || art[1]), stand: null, updated_at: b.geaendert_am, _md: b.modul, _anker: i + 3,
                  _hinweis: "Anlage " + (i + 1) + " zur " + m.va_nr }); }); });
   return out;
 }
