@@ -541,7 +541,7 @@ function asGehe(ziel){ location.hash = "#" + ziel; }
 /* Zugang „nur Modul“: Paket Sicherheitskultur bzw. einzeln gebuchte Module (Nik 15.12.2026: Module einzeln übers Cockpit,
    alles andere fehlt dann) – nur die Seiten der digitalen Zwillinge */
 function asNurModulSeiten(){
-  return !AS.nurRundgang && asOrgDaten().paket === "module" ? ["module", "pruefungen", "maengel", "unterweisungen", "kalender", "hilfe"] : ["sicherheitskultur"];
+  return !AS.nurRundgang && asOrgDaten().paket === "module" ? ["module", "organisation", "unterlagen", "pruefungen", "maengel", "unterweisungen", "kalender", "hilfe"] : ["sicherheitskultur"];
 }
 function asNurModulErlaubt(s){ return asNurModulSeiten().includes(s); }
 function asHashLesen(){
@@ -558,12 +558,12 @@ function asHashLesen(){
    OAK sieht die Fachgruppen (klappbar, gemerkt im Gerät), der Betrieb das Kundenmenü mit den V1-Begriffen (immer offen). */
 const AS_NAV_GRUPPEN = [
   ["ueberblick", "Überblick", ["start", "cockpit", "assistent", "leitfaden", "pflichten", "einrichtung"]],
-  ["organisation", "Organisation", ["organisation", "module", "check", "nachweise", "notfall", "prozesse"]],
+  ["organisation", "Organisation", ["organisation", "check", "nachweise", "notfall", "prozesse"]],
   ["gefaehrdungen", "Gefährdungen", ["bda", "massnahmen", "mitzeichnung", "gefahrstoffe"]],
   ["anlagen", "Anlagen & Betrieb", ["anlagen", "pruefungen", "maengel", "psa", "hallenplan", "vorort"]],
   ["personal", "Personal", ["unterweisungen", "fremdfirmen", "vorfaelle", "sicherheitskultur"]],
   ["steuerung", "Steuerung", ["steuerung", "kalender", "bericht", "energie"]],
-  ["service", "Service", ["fragen", "aktuelles", "unterlagen", "leistungen", "datenschutz", "hilfe"]],
+  ["service", "Service", ["fragen", "aktuelles", "unterlagen", "module", "leistungen", "datenschutz", "hilfe"]],
 ];
 /* Kundenmenü: Begriffe und Reihenfolge wie im Kundenportal (V1). Eintrag = Seite, "seite/reiter" oder
    [ziel, Beschriftung, Bedingung]. Ohne Beschriftung gilt titelKunde der Seite, sonst titel. Gruppe null = ohne Überschrift. */
@@ -572,8 +572,8 @@ const AS_NAV_KUNDE = [
   ["Anlagen & Gefahrstoffe", ["anlagen", "pruefungen", "maengel", "gefahrstoffe", "psa", "hallenplan"]],
   ["Beschäftigte", ["unterweisungen", "nachweise", "fremdfirmen", "sicherheitskultur"]],
   ["Melden & Fragen", ["vorfaelle", ["vorfaelle/umwelt", "Umweltvorfälle", () => asNavUmwelt()], "vorort", "fragen"]],
-  ["Organisation", ["organisation", ["organisation/pflichten", "Pflichten & Verantwortung"], "module", "notfall", "bda", "massnahmen", ["mitzeichnung", "", () => asDarf("pflegen") || asDarf("freigeben")], ["steuerung/asa", "Arbeitsschutzausschuss"]]],
-  ["Informationen", ["aktuelles", "unterlagen", ["steuerung/log", "Logbuch"]]],
+  ["Organisation", ["organisation", ["organisation/pflichten", "Pflichten & Verantwortung"], "notfall", "bda", "massnahmen", ["mitzeichnung", "", () => asDarf("pflegen") || asDarf("freigeben")], ["steuerung/asa", "Arbeitsschutzausschuss"]]],
+  ["Informationen", ["aktuelles", "unterlagen", "module", ["steuerung/log", "Logbuch"]]],
 ];
 const AS_NAV_KUNDE_FUSS = ["leistungen", "datenschutz", "hilfe"];
 /* Kundenbegriffe (titelKunde) – OAK behält die Fachbegriffe. Schlüssel "seite" oder "seite/reiter".

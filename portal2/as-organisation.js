@@ -16,10 +16,11 @@ const AS_NACHWEISE = [
 /* ======================= Organisation ======================= */
 AS_SEITEN.organisation = { titel: "Organisation", icon: "▦", sort: 2, render(main){
   const r = asReiter("organisation", [["grund", "Grunddaten & Nachweise"], ["struktur", "Struktur"], ["organigramm", "Organigramm"],
-    ["beauftragte", "Beauftragte"], ["pflichten", "Pflichten"], ["einsatz", "Einsatzzeiten"]].concat(asDarf("pflegen") ? [["zugaenge", "Zugänge & Geräte"]] : []), "grund");
+    ["beauftragte", "Beauftragte"], ["pflichten", "Pflichten"], ["va", "Verfahrensanweisungen"], ["einsatz", "Einsatzzeiten"]].concat(asDarf("pflegen") ? [["zugaenge", "Zugänge & Geräte"]] : [])
+    .filter(x => !(AS.nurModul && asOrgDaten().paket === "module") || x[0] === "va"), AS.nurModul && asOrgDaten().paket === "module" ? "va" : "grund");
   main.innerHTML = `<h1 class="seite">Organisation</h1><p class="unter">Wer ist wofür zuständig – Grundlage für alles Weitere.</p>${r.html}<div id="orgInhalt"></div>`;
   const box = document.getElementById("orgInhalt");
-  ({ grund: asOrgGrund, struktur: asOrgStruktur, organigramm: asOrgOrganigramm, beauftragte: asOrgBeauftragte, pflichten: typeof asOrgPflichten === "function" ? asOrgPflichten : asOrgGrund, einsatz: asOrgEinsatz, zugaenge: asOrgZugaenge })[r.akt](box);
+  ({ grund: asOrgGrund, struktur: asOrgStruktur, organigramm: asOrgOrganigramm, beauftragte: asOrgBeauftragte, pflichten: typeof asOrgPflichten === "function" ? asOrgPflichten : asOrgGrund, einsatz: asOrgEinsatz, zugaenge: asOrgZugaenge, va: asMdOrgVa })[r.akt](box);
 }};
 
 function asOrgGrund(box){
