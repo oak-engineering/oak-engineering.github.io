@@ -80,7 +80,7 @@ async function laden(){
   if(!TOKEN || !OBJ){ zeigeErgebnis("Link unvollständig", "Bitte den QR-Code an der Leiter erneut scannen.", true); return; }
   try{ info = await rpc("leiter_check_info", { p_token: TOKEN, p_objekt: OBJ }); }
   catch(e){ zeigeErgebnis("Nicht möglich", e.message, true); return; }
-  $("betrieb").textContent = (info.betrieb ? info.betrieb + " · " : "") + "vor jeder Benutzung · 30 Sekunden";
+  $("betrieb").textContent = info.betrieb || "vor jeder Benutzung · 30 Sekunden";
   $("leiter").innerHTML = `<b>${esc(info.bezeichnung)}</b><small>${[info.nr ? "Nr. " + info.nr : "", info.ort].filter(Boolean).map(esc).join(" · ")}</small>
     <small>Nächste Prüfung: ${datum(info.naechste_am)}${info.naechste_am && new Date(info.naechste_am) < new Date() ? " – überfällig, bitte melden" : ""}</small>`;
   if(info.gesperrt){ $("gesperrt").hidden = false; $("gesperrt").textContent = "GESPERRT – nicht benutzen. " + (info.grund || ""); return; }
