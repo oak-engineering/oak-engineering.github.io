@@ -153,6 +153,7 @@ function asPfNeu(art, o, mid){
     if(!o){ if(w.letzte_am && w.intervall_monate && !w.naechste_am){ const x = new Date(w.letzte_am); x.setMonth(x.getMonth() + w.intervall_monate); w.naechste_am = x.toISOString().slice(0, 10); }
       w.erstellt_von = AS.ich; }
     else w.id = o.id;
+    if(w.art) w.modul = asPfArt(w.art).modul || null;   // Modul-Zuordnung für QR-Check und Prüfpunkte (17.12.2026)
     await asSpeichern("as_pruefobjekt", w); asMeldung("Gespeichert"); asZeige(); } }] });
   /* Prüfart gewechselt: Frist, Grundlage und Hinweis der neuen Prüfart übernehmen (Durchlauf 15.10.2026: Leiter bekam Not-Halt-Grundlage) */
   const dl = document.getElementById("dlg"), sel = dl.querySelector('[data-f="art"]');
@@ -179,7 +180,7 @@ function asPfMasse(){
       mids.forEach(mid => arten.forEach(art => { if(obj.some(o => o.maschinen_id === mid && o.art === art)) return; const a = asPfArt(art);
         let naechste = null; if(w.letzte_am && a.intervall){ const x = new Date(w.letzte_am); x.setMonth(x.getMonth() + a.intervall); naechste = x.toISOString().slice(0, 10); }
         zeilen.push({ kunde_slug: AS.kunde, art, bezeichnung: a.titel.split(" – ")[0].split(" (")[0] + " " + asPfAnlageName(mid), maschinen_id: mid,
-          intervall_monate: a.intervall, grundlage: a.grundlage, pruefer: w.pruefer, letzte_am: w.letzte_am, naechste_am: naechste, erstellt_von: AS.ich }); }));
+          intervall_monate: a.intervall, grundlage: a.grundlage, modul: a.modul || null, pruefer: w.pruefer, letzte_am: w.letzte_am, naechste_am: naechste, erstellt_von: AS.ich }); }));
       if(!zeilen.length){ asMeldung("Alles schon vorhanden."); return; }
       await apiSend("POST", "/rest/v1/as_pruefobjekt", zeilen, "return=minimal");
       await asLaden(); asZeige(); asMeldung(zeilen.length + " Einrichtungen angelegt"); } }] });
@@ -202,6 +203,7 @@ function asPfObjekt(o){
         <span class="reihe" style="gap:6px">${p.nachweis_pfad ? `<button class="btn sek klein" data-nw="${esc(p.nachweis_pfad)}">Nachweis</button>` : ""}${asChip(e[0], e[1])}</span></div>`; }).join("") || `<div class="leer">Noch keine Prüfung eingetragen.</div>`}</div>`,
     knoepfe: [{ t: "Prüfung eintragen", klasse: "sek", fn: () => { setTimeout(() => asPfEintragen(o), 0); } },
       { t: "Speichern", fn: async d => { const w = asWerte(d); if(!w.bezeichnung){ asMeldung("Bitte eine Bezeichnung angeben."); return false; }
+        if(w.art) w.modul = asPfArt(w.art).modul || null;
         await asSpeichern("as_pruefobjekt", Object.assign(w, { id: o.id })); asMeldung("Gespeichert"); asZeige(); } }].concat(asDarf("loeschen") ? [{ t: "Löschen", klasse: "gefahr", fn: async () => {
         if(!await asLoeschenBestaetigt("Einrichtung „" + o.bezeichnung + "“ mit allen Prüfungen löschen? Besser: außer Betrieb setzen.", "as_pruefobjekt", o.id)) return false;
         AS.db.as_pruefung = asT("as_pruefung").filter(p => p.objekt_id !== o.id); asZeige(); } }] : []) });
