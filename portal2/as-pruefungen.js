@@ -59,7 +59,7 @@ function asPfArten(box){
       return `<div class="z" data-art="${esc(a.id)}"><div><b>${esc(a.titel)}</b>
         <small>${l.length ? l.length + " Einrichtungen · " + (rot ? rot + " überfällig/nicht i. O. · " : "") + (gelb ? gelb + " fällig/ungeprüft" : "alle aktuell") : "noch keine Einrichtung erfasst"}
         · ${a.intervall ? "Vorschlag alle " + a.intervall + " Monate" : "Frist nach Einstufung"} · ${esc(a.grundlage)}</small></div>
-        <span class="reihe" style="gap:6px">${l.length && a.check && a.check.length ? `<button class="btn sek klein" data-checkqr="${esc(a.id)}" title="QR-Etiketten für den Leiter-Check (DYMO 54 × 101 mm)">Check-QR</button>` : ""}${l.length ? `<button class="btn klein" data-runde="${esc(a.id)}">Prüfrunde</button>` : ""}<button class="btn sek klein" data-neu="${esc(a.id)}">+ erfassen</button></span></div>`; }).join("")}</div></div>`).join("");
+        <span class="reihe" style="gap:6px">${l.length && a.check && a.check.length ? `<button class="btn sek klein" data-checkqr="${esc(a.id)}" title="QR-Etiketten für den Check vor Benutzung (DYMO 54 × 101 mm)">Check-QR</button>` : ""}${l.length ? `<button class="btn klein" data-runde="${esc(a.id)}">Prüfrunde</button>` : ""}<button class="btn sek klein" data-neu="${esc(a.id)}">+ erfassen</button></span></div>`; }).join("")}</div></div>`).join("");
   box.querySelectorAll("[data-runde]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const a = asPfArt(b.dataset.runde);
     asPfRunde(asPfObjekte().filter(o => o.art === a.id).sort(asPfSort), "Prüfrunde: " + a.titel); });
   box.querySelectorAll("[data-neu]").forEach(b => b.onclick = ev => { ev.stopPropagation(); asPfNeu(b.dataset.neu); });
@@ -297,7 +297,7 @@ function asPfPlaketteDruck(liste){   // liste: [{ o, datum }]
   w.document.close();
 }
 
-/* Leiter-Check per QR (AH-08 als digitaler Zwilling): Etikett je Einrichtung → portal2/check.html ohne Login (Melde-Code des Betriebs) */
+/* Check vor Benutzung per QR (AH-08 Leiter, AH-11 Stapler …): Etikett je Einrichtung → portal2/check.html ohne Login (Melde-Code des Betriebs) */
 async function asPfCheckQr(liste){
   const k = "&kunde_slug=eq." + encodeURIComponent(AS.kunde);
   const [t] = await apiGet("/rest/v1/portal_melde_token?select=token&aktiv=is.true" + k).catch(() => []) || [];
@@ -305,9 +305,9 @@ async function asPfCheckQr(liste){
   const w = window.open("", "_blank"); if(!w){ asMeldung("Bitte Pop-ups erlauben"); return; }
   const seiten = [];
   for(const o of liste){ const url = "https://www.oak-engineering.de/portal2/check.html?t=" + encodeURIComponent(t.token) + "&o=" + o.id;
-    seiten.push(`<section><img src="${await asEtikettQrPng(url)}" alt=""><div><b>Leiter-Check</b><span>${esc(o.bezeichnung)}</span><span>${esc(o.inventar_nr ? "Nr. " + o.inventar_nr : o.ort || "")}</span></div>
-      <small>Vor jeder Benutzung: QR scannen, 8 Punkte prüfen. Mangel? Nicht benutzen, melden.</small></section>`); }
-  w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Leiter-Check QR</title><style>
+    seiten.push(`<section><img src="${await asEtikettQrPng(url)}" alt=""><div><b>${esc((asPfArt(o.art) || {}).check_titel || "Check vor Benutzung")}</b><span>${esc(o.bezeichnung)}</span><span>${esc(o.inventar_nr ? "Nr. " + o.inventar_nr : o.ort || "")}</span></div>
+      <small>Vor jeder Benutzung: QR scannen, ${((asPfArt(o.art) || {}).check || []).length || 8} Punkte prüfen. Mangel? Nicht benutzen, melden.</small></section>`); }
+  w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Check-QR</title><style>
     @page{size:101mm 54mm;margin:0} *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;color:#000}
     section{width:101mm;height:54mm;padding:2mm 4mm;display:grid;grid-template-columns:37mm 1fr;grid-template-rows:1fr auto;column-gap:4mm;page-break-after:always;overflow:hidden}
     img{width:36mm;height:36mm;align-self:center;image-rendering:pixelated} div{display:flex;flex-direction:column;justify-content:center;gap:1.5mm;overflow:hidden}

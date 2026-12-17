@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Leiter-Check</title>
+<title>Check vor Benutzung</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Leiter-Check per QR an der Leiter (Nik 15.12.2026, digitaler Zwilling von AH-08). Ohne Login, Melde-Code des Betriebs.
+/* Check vor Benutzung per QR am Arbeitsmittel (Nik 15.12.2026 Leiter AH-08, seit 17.12.2026 für jedes Modul: Titel,
+   Gegenstand und Punkte aus dem Modul-Master). Ohne Login, Melde-Code des Betriebs.
    Kontrolle vor Verwendung wird nicht aufgezeichnet; nur ein Mangel → Mängelliste + Leiter gesperrt. */
 :root{--gruen:#2D6A4F;--tief:#1B4332;--zart:#D8F3DC;--rot:#C62828;--rotz:#fdecea;--grau:#5b6b7a;--linie:#dfe6e2}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
@@ -35,12 +36,12 @@ footer{text-align:center;font-size:12px;color:var(--grau);padding:6px 16px 10px}
 </style>
 </head>
 <body>
-<header><h1>Leiter-Check</h1><small id="betrieb">vor jeder Benutzung · 30 Sekunden</small></header>
+<header><h1 id="titel">Check vor Benutzung</h1><small id="betrieb">vor jeder Benutzung · 30 Sekunden</small></header>
 <main id="haupt">
   <div class="karte leiter" id="leiter"><b>wird geladen …</b></div>
   <div class="gesperrt" id="gesperrt" hidden></div>
   <div class="karte" id="pruefen" hidden>
-    <p class="hinweis" style="margin:0 0 8px">Prüfe die Leiter. Tippe einen Punkt an, wenn er <b>nicht</b> in Ordnung ist.</p>
+    <p class="hinweis" style="margin:0 0 8px" id="anleitung">Tippe einen Punkt an, wenn er <b>nicht</b> in Ordnung ist.</p>
     <div class="punkte" id="punkte"></div>
     <div id="mangelBox" hidden style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
       <textarea id="text" rows="2" placeholder="Was genau ist nicht in Ordnung? (optional)"></textarea>
@@ -69,7 +70,7 @@ async function rpc(name, body){
 }
 function fehlerAnOak(meldung, details){   // Fehler gehen an OAK, Daten werden gesichert (CLAUDE.md)
   try{ fetch(CFG.url + "/rest/v1/rpc/portal_fehler_melden", { method: "POST", keepalive: true, headers: { apikey: CFG.anon, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_quelle: "leiter-check", p_meldung: meldung, p_details: details, p_token: TOKEN }) }); }catch(e){}
+    body: JSON.stringify({ p_quelle: "geraete-check", p_meldung: meldung, p_details: details, p_token: TOKEN }) }); }catch(e){}
 }
 function datum(d){ return d ? String(d).slice(0, 10).split("-").reverse().join(".") : "–"; }
 function zeigeErgebnis(titel, text, rot){
@@ -77,9 +78,12 @@ function zeigeErgebnis(titel, text, rot){
   $("knoepfe").hidden = true;
 }
 async function laden(){
-  if(!TOKEN || !OBJ){ zeigeErgebnis("Link unvollständig", "Bitte den QR-Code an der Leiter erneut scannen.", true); return; }
+  if(!TOKEN || !OBJ){ zeigeErgebnis("Link unvollständig", "Bitte den QR-Code erneut scannen.", true); return; }
   try{ info = await rpc("leiter_check_info", { p_token: TOKEN, p_objekt: OBJ }); }
   catch(e){ zeigeErgebnis("Nicht möglich", e.message, true); return; }
+  const DING = info.ding || "Arbeitsmittel";
+  document.title = $("titel").textContent = info.titel || "Check vor Benutzung";
+  $("anleitung").innerHTML = "Prüfe: " + esc(DING) + ". Tippe einen Punkt an, wenn er <b>nicht</b> in Ordnung ist.";
   $("betrieb").textContent = info.betrieb || "vor jeder Benutzung · 30 Sekunden";
   $("leiter").innerHTML = `<b>${esc(info.bezeichnung)}</b><small>${[info.nr ? "Nr. " + info.nr : "", info.ort].filter(Boolean).map(esc).join(" · ")}</small>
     <small>Nächste Prüfung: ${datum(info.naechste_am)}${info.naechste_am && new Date(info.naechste_am) < new Date() ? " – überfällig, bitte melden" : ""}</small>`;
@@ -92,16 +96,16 @@ async function laden(){
   });
   $("pruefen").hidden = false; $("knoepfe").hidden = false;
 }
-$("ok").onclick = () => zeigeErgebnis("Leiter darf benutzt werden", "Danke für den Check. Halte dich an die Betriebsanweisung.", false);
+$("ok").onclick = () => zeigeErgebnis(((info && info.ding) || "Arbeitsmittel") + " darf benutzt werden", "Danke für den Check. Halte dich an die Betriebsanweisung.", false);
 $("mangel").onclick = async () => {
   if(!markiert.size){ $("mangelBox").hidden = false; $("text").focus(); if(!$("text").value.trim()) return; }
   const punkte = [...markiert].sort((a, b) => a - b).map(i => (i + 1) + ". " + info.punkte[i]);
   const daten = { p_token: TOKEN, p_objekt: OBJ, p_punkte: punkte, p_text: $("text").value.trim(), p_melder: $("name").value.trim() };
   $("mangel").disabled = true;
   try{ await rpc("leiter_check_melden", daten);
-    zeigeErgebnis("Leiter gesperrt", "Der Mangel ist gemeldet. Leiter nicht benutzen, kennzeichnen und beiseitestellen. Sie wird nach der Prüfung wieder freigegeben.", true); }
-  catch(e){ $("mangel").disabled = false; fehlerAnOak("Leiter-Check nicht gesendet: " + e.message, Object.assign({}, daten, { p_token: "…" }));
-    alert("Senden hat nicht geklappt: " + e.message + "\nBitte Leiter nicht benutzen und Vorgesetzten informieren."); }
+    zeigeErgebnis(((info && info.ding) || "Arbeitsmittel") + " gesperrt", "Der Mangel ist gemeldet. Nicht benutzen, kennzeichnen und sichern. Freigabe erst nach der Prüfung.", true); }
+  catch(e){ $("mangel").disabled = false; fehlerAnOak("Check nicht gesendet: " + e.message, Object.assign({}, daten, { p_token: "…" }));
+    alert("Senden hat nicht geklappt: " + e.message + "\nBitte nicht benutzen und Vorgesetzten informieren."); }
 };
 laden();
 </script>
