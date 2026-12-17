@@ -416,7 +416,7 @@ function asPfErgebnisLesen(s){
 function asPfArtLesen(s, std){
   s = String(s || "").toLowerCase(); if(!s) return std;
   const t = [["notaus", /not.?(aus|halt)/], ["schutztuer", /schutzt[üu]r|t[üu]rschalter|verriegel|zuhaltung/], ["endschalter", /endschalter|positionsschalter/], ["bws", /licht|scanner/],
-    ["roboterzelle", /roboter|zaun/], ["kran", /kran|hebezeug|katze/], ["lastaufnahme", /anschlag|kette|gurt|lastaufnahme/], ["stapler", /stapler|flurf|hubwagen/], ["leiter", /leiter|tritt/],
+    ["roboterzelle", /roboter|zaun/], ["kran", /kran|hebezeug|katze/], ["lastaufnahme", /anschlag|kette|gurt|lastaufnahme/], ["mitgaenger", /hubwagen|mitg[äa]nger|deichsel|ameise/], ["stapler", /stapler|flurf/], ["leiter", /leiter|tritt/],
     ["regal", /regal/], ["tor", /tor\b|tore/], ["elektro_fest", /ortsfest|anlage.*elektr|verteil/], ["elektro_mobil", /elektr|dguv.?v?3|ortsver|kabel/], ["druckanlage", /druck|kompressor/],
     ["feuerloescher", /l[öo]scher/], ["psa_absturz", /absturz|auffang/]].find(([, r]) => r.test(s));
   return t ? t[0] : std;
